@@ -941,7 +941,13 @@ def generate_physics_suites(build_cache, preproc_defs, host_name,
     atm_schemes_path = os.path.join(atm_phys_top_dir, "schemes")
     atm_test_schemes_path = os.path.join(atm_phys_top_dir, "test", "test_schemes")
     source_search    = [source_mods_dir, atm_schemes_path, atm_test_schemes_path]
-    all_scheme_files = _find_metadata_files(source_search, find_scheme_names)
+    if ccpp_generator == "xdsl_ccpp":
+        # Every table name in each .meta, as find_scheme_names gives them
+        scheme_finder = _xdsl_ccpp_py_api(bldroot, xdsl_python).metadata_table_names
+    else:
+        scheme_finder = find_scheme_names
+    # end if
+    all_scheme_files = _find_metadata_files(source_search, scheme_finder)
 
     genccpp_dir = os.path.join(bldroot, "ccpp")
 
@@ -1331,14 +1337,21 @@ def generate_physics_suites(build_cache, preproc_defs, host_name,
                                 xml_files, scheme_nl_meta_files, nl_groups,
                                 create_nl_file, preproc_cache_str, kind_types,
                                 cache_generator)
-        request = DatatableReport("utility_files")
-        ufiles_str = datatable_report(cap_output_file, request, ";")
-        utility_files = [f for f in ufiles_str.split(';') if f]
-        _update_genccpp_dir(utility_files, genccpp_dir)
-        request = DatatableReport("dependencies")
-        dep_str = datatable_report(cap_output_file, request, ";")
-        if len(dep_str) > 0:
+        if ccpp_generator == "xdsl_ccpp":
+            # xdsl_ccpp reads its own datatable (same lists as ccpp_datafile)
+            py_api = _xdsl_ccpp_py_api(bldroot, xdsl_python)
+            utility_files = py_api.datatable_report(cap_output_file, "utility_files")
+            dependency_files = py_api.datatable_report(cap_output_file, "dependencies")
+        else:
+            request = DatatableReport("utility_files")
+            ufiles_str = datatable_report(cap_output_file, request, ";")
+            utility_files = [f for f in ufiles_str.split(';') if f]
+            request = DatatableReport("dependencies")
+            dep_str = datatable_report(cap_output_file, request, ";")
             dependency_files = [f for f in dep_str.split(';') if f]
+        # end if
+        _update_genccpp_dir(utility_files, genccpp_dir)
+        if dependency_files:
             # If using RRTMGP in the physics suite, then modify
             # the provided dependency files list to use the correct
             # CPU or GPU RRTMGP dependencies:
@@ -1394,6 +1407,20 @@ def _make_xdsl_ccpp_importable(bldroot, xdsl_python):
             # end if
         # end for
     # end if
+
+###############################################################################
+def _xdsl_ccpp_py_api(bldroot, xdsl_python):
+###############################################################################
+    """
+    xdsl_ccpp's public Python API (xdsl_ccpp.frontend.py_api), for the build
+    steps that ask xdsl_ccpp in-process: scheme discovery
+    (metadata_table_names) and the datatable report (datatable_report).
+    """
+    _make_xdsl_ccpp_importable(bldroot, xdsl_python)
+    #pylint: disable=import-outside-toplevel
+    from xdsl_ccpp.frontend import py_api
+    #pylint: enable=import-outside-toplevel
+    return py_api
 
 ###############################################################################
 def _resolved_vars_adapter(cap_database, ccpp_generator, bldroot, xdsl_python):
