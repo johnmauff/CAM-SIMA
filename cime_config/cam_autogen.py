@@ -1188,8 +1188,9 @@ def generate_physics_suites(build_cache, preproc_defs, host_name,
                 "--verbose", "1",
                 # Generates cam_ccpp_physics_* lifecycle wrappers for phys_comp.F90.
                 "--cam-host",
-                "--framework-src-dir",
-                os.path.join(_CAM_ROOT_DIR, "ccpp_framework", "src"),
+                # The framework Fortran sources (ccpp_constituent_prop_mod
+                # etc.) are xdsl_ccpp's own bundled copies, listed in its
+                # datatable (capgen-free-build step E).
                 # r8 = selected_real_kind(12,100) = REAL64 on all supported compilers.
                 "--kind-map", "r8:REAL64",
             ]
