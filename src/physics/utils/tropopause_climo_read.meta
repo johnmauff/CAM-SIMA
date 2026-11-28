@@ -16,6 +16,7 @@
   units = Pa
   type = real | kind = kind_phys
   dimensions = (horizontal_dimension, number_of_time_slices_in_tropopause_climatology_dataset)
+  memory_space = device
 [ tropp_days ]
   standard_name = tropopause_calendar_days_from_tropopause_climatology
   long_name = Climatological tropopause calendar day indices from file

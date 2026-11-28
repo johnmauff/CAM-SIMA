@@ -47,6 +47,7 @@
   type = integer
   dimensions = (number_of_thermodynamically_active_liquid_water_species)
   protected = True
+  memory_space = device
 [ thermodynamic_active_species_ice_num ]
   standard_name = number_of_thermodynamically_active_ice_species
   units = count
@@ -59,6 +60,7 @@
   type = integer
   dimensions = (number_of_thermodynamically_active_ice_species)
   protected = True
+  memory_space = device
 [ enthalpy_reference_state ]
   standard_name = enthalpy_reference_state_for_total_energy
   units = none

@@ -54,6 +54,7 @@
   type = real | kind = kind_phys
   dimensions = (horizontal_dimension)
   protected = True
+  memory_space = device
 [ lon_deg ]
   standard_name = longitude_degrees_east
   units = degrees
