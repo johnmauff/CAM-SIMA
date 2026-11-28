@@ -10,8 +10,15 @@ variable initialization and initial condition inputs.
 from collections import OrderedDict
 import os.path
 
-# CCPP Framework import statements
-from fortran_tools import FortranWriter
+# Generator helpers (cam_gen_tools, in <CAMROOT>/cime_config)
+import sys
+_CIME_CONFIG = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__)))), "cime_config")
+if _CIME_CONFIG not in sys.path:
+    sys.path.append(_CIME_CONFIG)
+# end if
+# pylint: disable=wrong-import-position
+from cam_gen_tools import FortranWriter
 
 # Backend-neutral ResolvedVar contract -- this module no longer imports
 # anything specific to the CCPP-framework implementation itself;

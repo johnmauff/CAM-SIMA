@@ -17,25 +17,24 @@ import sys
 import logging
 from collections import OrderedDict
 
-# Find and include the ccpp-framework scripts directory
-# Assume we are in <CAMROOT>/src/data and SPIN is in <CAMROOT>/ccpp_framework
+# Generator helpers (cam_gen_tools) are in <CAMROOT>/cime_config; ccpp_framework's
+# scripts are used only by the capgen metadata reader (_read_meta_tables_capgen)
 __CURRDIR = os.path.abspath(os.path.dirname(__file__))
 __CAMROOT = os.path.abspath(os.path.join(__CURRDIR, os.pardir, os.pardir))
+__CIME_CONFIG = os.path.join(__CAMROOT, "cime_config")
 __SPINSCRIPTS = os.path.join(__CAMROOT, "ccpp_framework", 'scripts')
-if __SPINSCRIPTS not in sys.path:
-    sys.path.append(__SPINSCRIPTS)
+if __CIME_CONFIG not in sys.path:
+    sys.path.append(__CIME_CONFIG)
 # end if
 _ALL_STRINGS_REGEX = re.compile(r'[A-Za-z][A-Za-z_0-9]+')
 _FORTRAN_NUMERIC_REGEX = re.compile(r'^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?(_kind_phys)?$')
 
-# CCPP framework imports
+# Generator helper imports
 # pylint: disable=wrong-import-position
-from framework_env import CCPPFrameworkEnv
-from parse_tools import validate_xml_file, read_xml_file
-from parse_tools import find_schema_file, find_schema_version
-from parse_tools import init_log, CCPPError, ParseInternalError
-from metadata_table import parse_metadata_file
-from fortran_tools import FortranWriter
+from cam_gen_tools import validate_xml_file, read_xml_file
+from cam_gen_tools import find_schema_file, find_schema_version
+from cam_gen_tools import init_log, CCPPError, ParseInternalError
+from cam_gen_tools import FortranWriter
 # pylint: enable=wrong-import-position
 from host_meta import MetaTable, MetaVar
 # Imports xdsl_ccpp only when it reads a file (xdsl_ccpp builds)
@@ -1790,11 +1789,22 @@ def parse_command_line(args, description):
     return pargs
 
 ###############################################################################
-def _read_meta_tables_capgen(file_path, known_types, run_env):
+def _read_meta_tables_capgen(file_path, known_types, logger):
 ###############################################################################
     """Read the metadata file <file_path> with ccpp_framework's parser and
     return its tables as host_meta.MetaTable records (the reader of capgen
-    builds; xdsl_ccpp builds use host_meta_xdsl_ccpp.read_meta_tables)."""
+    builds; xdsl_ccpp builds use host_meta_xdsl_ccpp.read_meta_tables).
+    The only use of ccpp_framework here: imported on first call, so
+    xdsl_ccpp builds never import it."""
+    if __SPINSCRIPTS not in sys.path:
+        sys.path.append(__SPINSCRIPTS)
+    # end if
+    #pylint: disable=import-outside-toplevel
+    from framework_env import CCPPFrameworkEnv
+    from metadata_table import parse_metadata_file
+    #pylint: enable=import-outside-toplevel
+    # A CCPPFrameworkEnv object to hold the logger
+    run_env = CCPPFrameworkEnv(logger, host_files='', scheme_files='', suites='')
     known_ddts = known_types.known_ddt_names()
     tables = []
     for mtable in parse_metadata_file(file_path, known_ddts, run_env):
@@ -1820,7 +1830,7 @@ def _read_meta_tables_capgen(file_path, known_types, run_env):
     return tables
 
 ###############################################################################
-def metadata_file_to_files(file_path, known_types, dycore, run_env,
+def metadata_file_to_files(file_path, known_types, dycore, logger,
                            ccpp_generator="capgen"):
 ###############################################################################
     """Read the metadata file at <relative_file_path> and convert it to a
@@ -1831,14 +1841,14 @@ def metadata_file_to_files(file_path, known_types, dycore, run_env,
     mfiles = []
     var_module_dict = {} #Dictionary used to find relevant Fortran modules
     if os.path.exists(file_path):
-        if run_env.logger:
-            run_env.logger.info(f"Parsing metadata_file, '{file_path}'")
+        if logger:
+            logger.info(f"Parsing metadata_file, '{file_path}'")
         # end if
         if ccpp_generator == "xdsl_ccpp":
             meta_tables = _read_meta_tables_xdsl_ccpp(file_path)
         else:
             meta_tables = _read_meta_tables_capgen(file_path, known_types,
-                                                   run_env)
+                                                   logger)
         # end if
     else:
         emsg = f"Metadata file, '{file_path}', does not exist"
@@ -1854,7 +1864,7 @@ def metadata_file_to_files(file_path, known_types, dycore, run_env,
         # end if
         section = f'<file name="{hname}" type="{htype}"></file>'
         sect_xml = ET.fromstring(section)
-        mfile = File(sect_xml, known_types, dycore, run_env.logger,
+        mfile = File(sect_xml, known_types, dycore, logger,
                      gen_code=False, file_path=file_path)
         # Add variables
         for var in mtable.variables:
@@ -1889,7 +1899,7 @@ def metadata_file_to_files(file_path, known_types, dycore, run_env,
             # end if
             vnode_str += '\n</variable>'
             var_node = ET.fromstring(vnode_str)
-            mfile.add_variable(var_node, run_env.logger)
+            mfile.add_variable(var_node, logger)
             # Add variable to module dictionary in case it
             # is needed during code generation:
             if std_name not in var_module_dict.keys():
@@ -1904,7 +1914,7 @@ def metadata_file_to_files(file_path, known_types, dycore, run_env,
             vnode_str += '\n</ddt>'
             var_node = ET.fromstring(vnode_str)
             new_ddt = DDT(var_node, known_types, mfile.var_dict, dycore)
-            mfile.add_ddt(new_ddt, logger=run_env.logger)
+            mfile.add_ddt(new_ddt, logger=logger)
         # end if
         # Variables were added after the File was constructed, so dimension
         # names have not been resolved yet.
@@ -1931,9 +1941,6 @@ def write_registry_files(registry, dycore, outdir, src_mod, src_root,
     files = []
     var_module_dict = {}
     known_types = TypeRegistry()
-    # Create a fake CCPPFrameworkEnv object to contain the logger
-    run_env = CCPPFrameworkEnv(logger, host_files='',
-                               scheme_files='', suites='')
     for section in registry:
         sec_name = section.get('name')
         if sec_name:
@@ -1968,7 +1975,7 @@ def write_registry_files(registry, dycore, outdir, src_mod, src_root,
                 # end if
             # end if
             meta_files, loc_var_mod_dict = metadata_file_to_files(file_path, known_types,
-                                                                  dycore, run_env,
+                                                                  dycore, logger,
                                                                   ccpp_generator)
             files.extend(meta_files)
             var_module_dict.update(loc_var_mod_dict)

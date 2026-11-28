@@ -35,6 +35,12 @@ sys.path.append(_CCPP_FRAMEWORK_DIR)
 # Add registry generator path to python path:
 sys.path.append(_REG_GEN_DIR)
 
+# Generator helpers (this directory):
+if _CIME_CONFIG_DIR not in sys.path:
+    sys.path.append(_CIME_CONFIG_DIR)
+# end if
+from cam_gen_tools import read_xml_file
+
 # Import needed registry and other src/data scripts:
 from generate_registry_data import gen_registry
 from write_init_files import write_init_files
@@ -61,7 +67,6 @@ try:
     # pylint change because of doctest import below
     from metadata_table import find_scheme_names
     #pylint: enable=redefined-outer-name
-    from parse_tools import read_xml_file
     ##XXgoldyXX: See note below about when these imports can be removed
     from ccpp_datafile import DatatableReport
     from ccpp_datafile import datatable_report

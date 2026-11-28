@@ -7,8 +7,15 @@ information and writing (restart_physics.F90).
 # Python library import statements:
 import os.path
 
-# CCPP Framework import statements
-from fortran_tools import FortranWriter
+# Generator helpers (cam_gen_tools, in <CAMROOT>/cime_config)
+import sys
+_CIME_CONFIG = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__)))), "cime_config")
+if _CIME_CONFIG not in sys.path:
+    sys.path.append(_CIME_CONFIG)
+# end if
+# pylint: disable=wrong-import-position
+from cam_gen_tools import FortranWriter
 from write_init_files import gather_ccpp_req_vars, write_use_statements
 from write_init_files import _LINE_FILL_LEN, _MAX_LINE_LEN
 

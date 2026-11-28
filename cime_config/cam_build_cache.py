@@ -15,18 +15,15 @@ import hashlib
 import xml.etree.ElementTree as ET
 from xml.dom import minidom #Used to pretty-print cache file
 
-# Find and include the ccpp-framework scripts directory
-# Assume we are in <CAMROOT>/cime_config and CCPP_FRAMEWORK is in <CAMROOT>/ccpp_framework
+# Generator helpers (cam_gen_tools) live beside this file in <CAMROOT>/cime_config
 __CURRDIR = os.path.abspath(os.path.dirname(__file__))
-__CAMROOT = os.path.abspath(os.path.join(__CURRDIR, os.pardir))
-__CCPP_FRAMEWORK = os.path.join(__CAMROOT, "ccpp_framework", 'scripts')
-if __CCPP_FRAMEWORK not in sys.path:
-    sys.path.append(__CCPP_FRAMEWORK)
+if __CURRDIR not in sys.path:
+    sys.path.append(__CURRDIR)
 # end if
 
-# CCPP framework imports
+# Generator helper imports
 # pylint: disable=wrong-import-position
-from parse_tools import read_xml_file
+from cam_gen_tools import read_xml_file
 # pylint: enable=wrong-import-position
 
 ###############################################################################

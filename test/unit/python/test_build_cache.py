@@ -61,8 +61,8 @@ sys.path.append(_CCPP_FRAMEWORK)
 # pylint: disable=wrong-import-position
 from cam_build_cache import FileStatus, BuildCacheCAM
 
-#Import CCPP Error type:
-from parse_source import CCPPError
+#Import the error type the build cache raises (CAM-SIMA's generator helpers):
+from cam_gen_tools import CCPPError
 # pylint: enable=wrong-import-position
 
 #++++++++++++++++
