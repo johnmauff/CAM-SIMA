@@ -585,11 +585,16 @@ def _set_rrtmgp_dependencies(dependency_files, gpu_flag, rrtmgp_kernels="auto"):
 
 ###############################################################################
 def generate_registry(data_search, build_cache, atm_root, bldroot,
-                      source_mods_dir, dycore, gen_fort_indent):
+                      source_mods_dir, dycore, gen_fort_indent,
+                      ccpp_generator="capgen", xdsl_python=""):
 ###############################################################################
     """
     Generate the CAM data source and metadata from the registry,
     if required (new case or changes to registry source(s) or script).
+    <ccpp_generator> ('capgen' or 'xdsl_ccpp') selects the reader of the
+    host metadata files; an xdsl_ccpp build reads them with xdsl_ccpp
+    (<xdsl_python> is the case's XDSL_CCPP_PYTHON). Both readers give the
+    same registry output, so the build cache does not record the reader.
     """
 
     # Find the registry file. Try SourceMods first.
@@ -613,11 +618,15 @@ def generate_registry(data_search, build_cache, atm_root, bldroot,
         do_gen_registry = True
     # End if
     if do_gen_registry:
+        if ccpp_generator == "xdsl_ccpp":
+            _make_xdsl_ccpp_importable(bldroot, xdsl_python)
+        # end if
         for reg_file in registry_files:
             retvals = gen_registry(reg_file, dycore, genreg_dir,
                                    gen_fort_indent, source_mods_dir, atm_root,
                                    logger=_LOGGER, schema_paths=data_search,
-                                   error_on_no_validate=True)
+                                   error_on_no_validate=True,
+                                   ccpp_generator=ccpp_generator)
             retcode, reg_file_list, ic_names, registry_constituents, restart_vars, vars_init_value = retvals
             # Raise error if gen_registry failed:
             if retcode != 0:
@@ -1342,6 +1351,46 @@ def generate_physics_suites(build_cache, preproc_defs, host_name,
         xml_files.values(), capgen_db, scheme_names
 
 ###############################################################################
+def _make_xdsl_ccpp_importable(bldroot, xdsl_python):
+###############################################################################
+    """
+    Make xdsl_ccpp importable in this process, for the build steps that use
+    it in-process (registry metadata reading, ResolvedVar adapter).
+    PBS jobs don't inherit the venv, so if this interpreter cannot import
+    it, ask the xdsl_ccpp interpreter (see _resolve_xdsl_python; the case's
+    XDSL_CCPP_PYTHON is <xdsl_python>) for xdsl_ccpp's and xdsl's paths
+    and put them on sys.path.
+    """
+    try:
+        #pylint: disable=import-outside-toplevel,unused-import
+        import xdsl_ccpp  # noqa: F401
+        #pylint: enable=import-outside-toplevel,unused-import
+        return
+    except ImportError:
+        pass
+    # end try
+    xdsl_exe = _resolve_xdsl_python(os.path.join(bldroot, "ccpp"), xdsl_python)
+    if xdsl_exe != sys.executable:
+        # Use __path__[0] instead of __file__ because editable
+        # installs expose xdsl_ccpp as a namespace package with
+        # __file__ = None; __path__[0] is always the real dir.
+        probe_script = (
+            "import os, xdsl_ccpp, xdsl\n"
+            "xc = list(xdsl_ccpp.__path__)[0]\n"
+            "xx = list(xdsl.__path__)[0]\n"
+            "print(os.path.dirname(xc))\n"
+            "print(os.path.dirname(xx))\n"
+        )
+        probe_out = subprocess.check_output(
+            [xdsl_exe, "-c", probe_script], text=True).strip().split("\n")
+        for path in probe_out:
+            if path and path not in sys.path:
+                sys.path.insert(0, path)
+            # end if
+        # end for
+    # end if
+
+###############################################################################
 def _resolved_vars_adapter(cap_database, ccpp_generator, bldroot, xdsl_python):
 ###############################################################################
     """
@@ -1355,35 +1404,7 @@ def _resolved_vars_adapter(cap_database, ccpp_generator, bldroot, xdsl_python):
         # Deferred import (see note at top of file); _REG_GEN_DIR was
         # removed from sys.path after this file's own imports, so it's
         # restored here just for this one.
-        #
-        # PBS jobs don't inherit the venv; ask the xdsl_ccpp interpreter
-        # (see _resolve_xdsl_python) for xdsl_ccpp's paths.
-        try:
-            import xdsl_ccpp as _xdsl_ccpp_probe  # noqa: F401
-            del _xdsl_ccpp_probe
-        except ImportError:
-            _xdsl_python = _resolve_xdsl_python(
-                os.path.join(bldroot, "ccpp"), xdsl_python)
-            if _xdsl_python != sys.executable:
-                import subprocess as _sp
-                # Use __path__[0] instead of __file__ because editable
-                # installs expose xdsl_ccpp as a namespace package with
-                # __file__ = None; __path__[0] is always the real dir.
-                _probe_script = (
-                    "import os, xdsl_ccpp, xdsl\n"
-                    "xc = list(xdsl_ccpp.__path__)[0]\n"
-                    "xx = list(xdsl.__path__)[0]\n"
-                    "print(os.path.dirname(xc))\n"
-                    "print(os.path.dirname(xx))\n"
-                )
-                _probe_out = _sp.check_output(
-                    [_xdsl_python, "-c", _probe_script], text=True
-                ).strip().split("\n")
-                for _p in _probe_out:
-                    if _p and _p not in sys.path:
-                        sys.path.insert(0, _p)
-            # end if
-        # end try
+        _make_xdsl_ccpp_importable(bldroot, xdsl_python)
         sys.path.append(_REG_GEN_DIR)
         #pylint: disable=import-outside-toplevel
         # Deliberately deferred (see comment above) -- not a style lapse.

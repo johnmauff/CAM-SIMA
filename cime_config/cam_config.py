@@ -929,7 +929,9 @@ class ConfigCAM:
         #---------------------------------------------------------
         retvals = generate_registry(data_search, build_cache, self.__atm_root,
                                     self.__bldroot, source_mods_dir,
-                                    dyn, gen_fort_indent)
+                                    dyn, gen_fort_indent,
+                                    ccpp_generator=self.__ccpp_generator,
+                                    xdsl_python=self.__xdsl_python)
         reg_dir, force_ccpp, reg_files, ic_names, registry_constituents, restart_vars, vars_init_value = retvals
 
         #Add registry path to config object:

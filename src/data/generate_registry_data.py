@@ -37,6 +37,9 @@ from parse_tools import init_log, CCPPError, ParseInternalError
 from metadata_table import parse_metadata_file
 from fortran_tools import FortranWriter
 # pylint: enable=wrong-import-position
+from host_meta import MetaTable, MetaVar
+# Imports xdsl_ccpp only when it reads a file (xdsl_ccpp builds)
+from host_meta_xdsl_ccpp import read_meta_tables as _read_meta_tables_xdsl_ccpp
 
 ###############################################################################
 def convert_to_long_name(standard_name):
@@ -1779,31 +1782,72 @@ def parse_command_line(args, description):
                        help='Disable logging except for errors', default=False)
     parser.add_argument("--indent", type=int, default=3,
                         help="Indent level for Fortran source code")
+    parser.add_argument("--ccpp-generator", default="capgen",
+                        choices=["capgen", "xdsl_ccpp"],
+                        help="Reader of the host metadata files: "
+                             "ccpp_framework's (capgen) or xdsl_ccpp's")
     pargs = parser.parse_args(args)
     return pargs
 
 ###############################################################################
-def metadata_file_to_files(file_path, known_types, dycore, run_env):
+def _read_meta_tables_capgen(file_path, known_types, run_env):
+###############################################################################
+    """Read the metadata file <file_path> with ccpp_framework's parser and
+    return its tables as host_meta.MetaTable records (the reader of capgen
+    builds; xdsl_ccpp builds use host_meta_xdsl_ccpp.read_meta_tables)."""
+    known_ddts = known_types.known_ddt_names()
+    tables = []
+    for mtable in parse_metadata_file(file_path, known_ddts, run_env):
+        # Note, we only support one section per table for host variables
+        sections = mtable.sections()
+        if not sections: # CCPP Framework will check for a single section
+            emsg = f"Missing metadata section ([ccpp-arg-table]) for {mtable.table_name}"
+            raise CCPPError(emsg)
+        # end if
+        variables = []
+        for var in sections[0].variable_list(loop_vars=False, consts=False):
+            variables.append(MetaVar(local_name=var.get_prop_value('local_name'),
+                                     standard_name=var.get_prop_value('standard_name'),
+                                     units=var.get_prop_value('units'),
+                                     type=var.get_prop_value('type'),
+                                     kind=var.get_prop_value('kind'),
+                                     protected=bool(var.get_prop_value('protected')),
+                                     dimensions=var.get_dimensions()))
+        # end for
+        tables.append(MetaTable(name=mtable.table_name, type=mtable.table_type,
+                                module=mtable.module_name, variables=variables))
+    # end for
+    return tables
+
+###############################################################################
+def metadata_file_to_files(file_path, known_types, dycore, run_env,
+                           ccpp_generator="capgen"):
 ###############################################################################
     """Read the metadata file at <relative_file_path> and convert it to a
     registry File object.
+    <ccpp_generator> ('capgen' or 'xdsl_ccpp') selects the metadata reader;
+    both give the same tables, so the File objects do not depend on it.
     """
-    known_ddts = known_types.known_ddt_names()
     mfiles = []
     var_module_dict = {} #Dictionary used to find relevant Fortran modules
     if os.path.exists(file_path):
         if run_env.logger:
             run_env.logger.info(f"Parsing metadata_file, '{file_path}'")
         # end if
-        meta_tables = parse_metadata_file(file_path, known_ddts, run_env)
+        if ccpp_generator == "xdsl_ccpp":
+            meta_tables = _read_meta_tables_xdsl_ccpp(file_path)
+        else:
+            meta_tables = _read_meta_tables_capgen(file_path, known_types,
+                                                   run_env)
+        # end if
     else:
         emsg = f"Metadata file, '{file_path}', does not exist"
         raise CCPPError(emsg)
     # end if
     # Create a File object with no Variables
     for mtable in meta_tables:
-        htype = mtable.table_type
-        hname = mtable.table_name
+        htype = mtable.type
+        hname = mtable.name
         if htype not in ('host', 'module', 'ddt'):
             emsg = f"Metadata type, '{htype}' not supported."
             raise CCPPError(emsg)
@@ -1813,32 +1857,24 @@ def metadata_file_to_files(file_path, known_types, dycore, run_env):
         mfile = File(sect_xml, known_types, dycore, run_env.logger,
                      gen_code=False, file_path=file_path)
         # Add variables
-        # Note, we only support one section per table for host variables
-        sections = mtable.sections()
-        if sections: # CCPP Framework will check for a single section
-            mheader = sections[0]
-        else:
-            emsg = f"Missing metadata section ([ccpp-arg-table]) for {hname}"
-            raise CCPPError(emsg)
-        # end if
-        for var in mheader.variable_list(loop_vars=False, consts=False):
-            local_name = var.get_prop_value('local_name')
-            std_name   = var.get_prop_value('standard_name')
+        for var in mtable.variables:
+            local_name = var.local_name
+            std_name   = var.standard_name
             vnode_str = f'<variable local_name="{local_name}"'
             vnode_str += f'\n          standard_name="{std_name}"'
-            prop = var.get_prop_value('units')
-            typ = var.get_prop_value('type')
-            kind = var.get_prop_value('kind')
+            prop = var.units
+            typ = var.type
+            kind = var.kind
             vnode_str += f'\n          units="{prop}" type="{typ}"'
             if kind and (typ != kind):
                 vnode_str += f'\n          kind="{kind}"'
             # end if
-            if var.get_prop_value('protected'):
+            if var.protected:
                 vnode_str += '\n          access="protected"'
             # end if
             # End of variable attributes
             vnode_str += '>'
-            dims = var.get_dimensions()
+            dims = var.dimensions
             if dims:
                 vdims = []
                 for dim in dims:
@@ -1857,14 +1893,13 @@ def metadata_file_to_files(file_path, known_types, dycore, run_env):
             # Add variable to module dictionary in case it
             # is needed during code generation:
             if std_name not in var_module_dict.keys():
-                var_module_dict[std_name] = [mtable.module_name, local_name]
+                var_module_dict[std_name] = [mtable.module, local_name]
         # end for
         if htype == 'ddt':
             # We defined the variables, now create the DDT for them.
             vnode_str = f'<ddt type="{hname}">'
-            for var in mheader.variable_list(loop_vars=False, consts=False):
-                prop = var.get_prop_value('standard_name')
-                vnode_str += f'\n  <data>{prop}</data>'
+            for var in mtable.variables:
+                vnode_str += f'\n  <data>{var.standard_name}</data>'
             # end for
             vnode_str += '\n</ddt>'
             var_node = ET.fromstring(vnode_str)
@@ -1880,13 +1915,14 @@ def metadata_file_to_files(file_path, known_types, dycore, run_env):
 
 ###############################################################################
 def write_registry_files(registry, dycore, outdir, src_mod, src_root,
-                         reg_dir, indent, logger):
+                         reg_dir, indent, logger, ccpp_generator="capgen"):
 ###############################################################################
     """Write metadata and source files for <registry> to <outdir>
     <src_mod> is the location of the CAM SourceMods. Try this location first
         to locate a metadata file.
     <src_root> is useful if a metadata file path has "$SRCROOT"
     <reg_dir> is used as a parent path if a metadata file is a relative path.
+    <ccpp_generator> selects the metadata file reader (metadata_file_to_files).
 
     >>> File(ET.fromstring('<variable name="physics_types" type="module"><user reference="kind_phys"/></variable>'), TypeRegistry(), 'eul', None) #doctest: +IGNORE_EXCEPTION_DETAIL
     Traceback (most recent call last):
@@ -1932,7 +1968,8 @@ def write_registry_files(registry, dycore, outdir, src_mod, src_root,
                 # end if
             # end if
             meta_files, loc_var_mod_dict = metadata_file_to_files(file_path, known_types,
-                                                                  dycore, run_env)
+                                                                  dycore, run_env,
+                                                                  ccpp_generator)
             files.extend(meta_files)
             var_module_dict.update(loc_var_mod_dict)
         else:
@@ -2100,7 +2137,8 @@ def _create_variables_with_initial_value_list(registry):
 ###############################################################################
 def gen_registry(registry_file, dycore, outdir, indent,
                  src_mod, src_root, loglevel=None, logger=None,
-                 schema_paths=None, error_on_no_validate=False):
+                 schema_paths=None, error_on_no_validate=False,
+                 ccpp_generator="capgen"):
 ###############################################################################
     """Parse a registry XML file and generate source code and metadata.
     <dycore> is the name of the dycore for DP coupling specialization.
@@ -2110,6 +2148,9 @@ def gen_registry(registry_file, dycore, outdir, indent,
     <src_mod> is the location of the builds SourceMods/src.cam directory
     <src_root> is the top of the component tree
     <indent> is the number of spaces between indent levels.
+    <ccpp_generator> ('capgen' or 'xdsl_ccpp') selects the reader of the
+       host metadata files the registry lists; for 'xdsl_ccpp', xdsl_ccpp
+       must be importable.
     Set <debug> to True for more logging output."""
     if not logger:
         if not loglevel:
@@ -2164,7 +2205,8 @@ def gen_registry(registry_file, dycore, outdir, indent,
         logger.debug(emsg)
         reg_dir = os.path.dirname(registry_file)
         files = write_registry_files(registry, dycore, outdir, src_mod,
-                                     src_root, reg_dir, indent, logger)
+                                     src_root, reg_dir, indent, logger,
+                                     ccpp_generator)
         # See comment in _create_ic_name_dict
         ic_names = _create_ic_name_dict(registry)
         registry_constituents = _create_constituent_list(registry)
@@ -2192,7 +2234,8 @@ def main():
 
     retvals = gen_registry(args.registry_file, args.dycore.lower(),
                            outdir, args.indent, args.source_mods,
-                           args.source_root, loglevel=loglevel)
+                           args.source_root, loglevel=loglevel,
+                           ccpp_generator=args.ccpp_generator)
     return retvals
 
 ###############################################################################
