@@ -29,9 +29,9 @@ import xml.etree.ElementTree as _ET
 _CIME_CONFIG_DIR = os.path.dirname(os.path.abspath(__file__))
 _CAM_ROOT_DIR = os.path.dirname(_CIME_CONFIG_DIR)
 _REG_GEN_DIR = os.path.abspath(os.path.join(_CAM_ROOT_DIR, "src", "data"))
+# ccpp_framework's scripts: capgen builds only, imported on first use
+# (_capgen_framework); an xdsl_ccpp build never puts them on sys.path.
 _CCPP_FRAMEWORK_DIR = os.path.join(_CAM_ROOT_DIR, "ccpp_framework", "scripts")
-# Add CCPP-framework path to python path:
-sys.path.append(_CCPP_FRAMEWORK_DIR)
 # Add registry generator path to python path:
 sys.path.append(_REG_GEN_DIR)
 
@@ -44,11 +44,12 @@ from cam_gen_tools import read_xml_file
 # Import needed registry and other src/data scripts:
 from generate_registry_data import gen_registry
 from write_init_files import write_init_files
-from resolved_var_capgen import Capgenv1ResolvedVars
-# resolved_var_xdsl_ccpp.py isn't imported here -- it pulls in xdsl_ccpp,
-# an optional dependency capgen builds must not require. Imported lazily
-# in generate_init_routines() only when xdsl_ccpp is actually selected.
+# Neither ResolvedVar adapter is imported here: resolved_var_capgen.py pulls
+# in ccpp_framework (capgen builds only, see _capgen_framework) and
+# resolved_var_xdsl_ccpp.py pulls in xdsl_ccpp, an optional dependency capgen
+# builds must not require (imported lazily in _resolved_vars_adapter).
 from write_restart_physics import write_restart_physics
+from create_readnl_files import gen_namelist_files
 
 ###############################################################################
 
@@ -58,25 +59,61 @@ class CamAutoGenError(ValueError):
 
 ###############################################################################
 
-# Import needed CCPP-framework scripts:
-try:
-    from ccpp_capgen import capgen
-    from create_readnl_files import gen_namelist_files
-    from framework_env import CCPPFrameworkEnv
-    #pylint: disable=redefined-outer-name
-    # pylint change because of doctest import below
-    from metadata_table import find_scheme_names
-    #pylint: enable=redefined-outer-name
-    ##XXgoldyXX: See note below about when these imports can be removed
-    from ccpp_datafile import DatatableReport
-    from ccpp_datafile import datatable_report
-except ImportError as ierr:
-    _EMSG = "ERROR: Cannot find CCPP-framework routines in '{}'\n{}"
-    raise CamAutoGenError(_EMSG.format(_CCPP_FRAMEWORK_DIR, ierr)) from ierr
 #pylint: enable=wrong-import-position
 # Cleanup python path
-sys.path.remove(_CCPP_FRAMEWORK_DIR)
 sys.path.remove(_REG_GEN_DIR)
+
+# ccpp_framework (capgen builds only). The functions below import it on
+# first call, so an xdsl_ccpp build never imports it or puts it on sys.path
+# (capgen-free-build step F; test_capgen_free_guard.py checks it).
+_CAPGEN_FRAMEWORK = None
+
+def _capgen_framework():
+    """The ccpp_framework pieces capgen builds use, imported on first use"""
+    global _CAPGEN_FRAMEWORK # pylint: disable=global-statement
+    if _CAPGEN_FRAMEWORK is None:
+        sys.path.append(_CCPP_FRAMEWORK_DIR)
+        sys.path.append(_REG_GEN_DIR)
+        try:
+            #pylint: disable=import-outside-toplevel
+            import ccpp_capgen
+            import framework_env
+            import metadata_table
+            ##XXgoldyXX: See note below about when these imports can be removed
+            import ccpp_datafile
+            import resolved_var_capgen
+            #pylint: enable=import-outside-toplevel
+        except ImportError as ierr:
+            emsg = "ERROR: Cannot find CCPP-framework routines in '{}'\n{}"
+            raise CamAutoGenError(emsg.format(_CCPP_FRAMEWORK_DIR, ierr)) from ierr
+        finally:
+            sys.path.remove(_CCPP_FRAMEWORK_DIR)
+            sys.path.remove(_REG_GEN_DIR)
+        # end try
+        _CAPGEN_FRAMEWORK = (ccpp_capgen, framework_env, metadata_table,
+                             ccpp_datafile, resolved_var_capgen)
+    # end if
+    return _CAPGEN_FRAMEWORK
+
+def capgen(*args, **kwargs):
+    """ccpp_framework's capgen (capgen builds only)"""
+    return _capgen_framework()[0].capgen(*args, **kwargs)
+
+def CCPPFrameworkEnv(*args, **kwargs): # pylint: disable=invalid-name
+    """ccpp_framework's CCPPFrameworkEnv (capgen builds only)"""
+    return _capgen_framework()[1].CCPPFrameworkEnv(*args, **kwargs)
+
+def find_scheme_names(*args, **kwargs):
+    """ccpp_framework's find_scheme_names (capgen builds only)"""
+    return _capgen_framework()[2].find_scheme_names(*args, **kwargs)
+
+def DatatableReport(*args, **kwargs): # pylint: disable=invalid-name
+    """ccpp_framework's DatatableReport (capgen builds only)"""
+    return _capgen_framework()[3].DatatableReport(*args, **kwargs)
+
+def datatable_report(*args, **kwargs):
+    """ccpp_framework's datatable_report (capgen builds only)"""
+    return _capgen_framework()[3].datatable_report(*args, **kwargs)
 
 # Acquire python logger:
 _LOGGER = logging.getLogger(__name__)
@@ -1445,7 +1482,7 @@ def _resolved_vars_adapter(cap_database, ccpp_generator, bldroot, xdsl_python):
         sys.path.remove(_REG_GEN_DIR)
         return XdslCcppResolvedVars(cap_database)
     # end if
-    return Capgenv1ResolvedVars(cap_database)
+    return _capgen_framework()[4].Capgenv1ResolvedVars(cap_database)
 
 ###############################################################################
 def generate_init_routines(build_cache, bldroot, force_ccpp, force_init,
