@@ -12,7 +12,11 @@ debug_output = 1
 
 ! tolerances for testing
 ncdata_check_err = .true.
-min_difference = 2e-15
+! Temporarily 1e-9 on the snapshot's compiler too: atmospheric_physics c212a9f
+! (per-point Goff-Gratch now uses the vector expressions) differs from the CAM
+! snapshot by roundoff (max 5.4e-13 on gnu). Back to 2e-15 once CAM's snapshots are
+! regenerated with that change.
+min_difference = 1e-9
 
 ncdata = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_196dev_ne3pg3_fhistc_ltso_microp_aero_bam_snapshot_derecho_gnu_before_c20260819.nc'
 ncdata_check = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_snapshots/cam6_4_196dev_ne3pg3_fhistc_ltso_microp_aero_bam_snapshot_derecho_gnu_after_c20260819.nc'

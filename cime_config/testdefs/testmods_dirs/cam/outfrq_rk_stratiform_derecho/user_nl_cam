@@ -4,7 +4,13 @@ ncdata_check = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_
 
 ! tolerances for testing
 ncdata_check_err = .true.
-min_difference = 2e-15
+! Temporarily 1e-9 on the snapshot's compiler too: atmospheric_physics c212a9f
+! (per-point Goff-Gratch now uses the vector expressions) differs from the CAM
+! snapshot by roundoff (max 1.2e-11 on gnu and intel). Back to 2e-15 once CAM's snapshots are
+! regenerated with that change.
+min_difference = 1e-9
+! Other compilers: the default 1e-11 is just below intel's 1.2e-11, same cause.
+! cross_compiler_min_difference = 1e-9
 
 ! PREC_STR in CAM-SIMA is prec_sed + prec_pcw, the correct definition physically:
 ! the value in CAM snapshot has rliq subtracted for check_energy so it is not expected
