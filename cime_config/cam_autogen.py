@@ -798,11 +798,14 @@ _DROP_FLAG_PREFIXES = ("-I", "-J", "-D", "-U", "-acc=", "-gpu=")
 _DROP_FLAGS = frozenset({"-c", "-acc", "-noacc", "-mp=gpu"})
 
 ###############################################################################
-def _compile_command_flags(line):
+def _compile_command_flags(line, keep_defines=False):
 ###############################################################################
     """
     (source file name, flags) of a Fortran compile command in make's
-    output, or None when <line> is not one.
+    output, or None when <line> is not one. With <keep_defines>, -D
+    definitions are kept (as -DNAME[=VALUE]): library sources need them,
+    since the replay build only sets the definitions of the atm sources
+    (e.g. shr_spfn_mod.F90 picks its erfc with -DCPRPGI).
     """
     try:
         tokens = shlex.split(line)
@@ -819,9 +822,17 @@ def _compile_command_flags(line):
     # end if
     flags = []
     skip_value = False
+    define_value = False
     for tok in tokens[1:]:
         if skip_value:
             skip_value = False
+        elif define_value:
+            define_value = False
+            flags.append("-D" + tok)
+        elif keep_defines and tok == "-D":
+            define_value = True
+        elif keep_defines and tok.startswith("-D"):
+            flags.append(tok)
         elif tok in _DROP_FLAG_WITH_VALUE:
             skip_value = True
         elif not (tok == sources[0] or tok in _DROP_FLAGS
@@ -832,15 +843,22 @@ def _compile_command_flags(line):
     return os.path.basename(sources[0]), flags
 
 ###############################################################################
-def write_capture_compile_flags(make_output, genccpp_dir, driver_dir):
+def write_capture_compile_flags(make_output, genccpp_dir, driver_dir,
+                                library_outputs=()):
 ###############################################################################
     """
     After a successful atm build with scheme I/O capture: record the flags
     of the Fortran compile commands in <make_output> (merged into the
     record in <genccpp_dir>, since an incremental build compiles only some
     files) and write the record as <driver_dir>/capture_compile_flags.txt,
-    with the most common flags as the default ("*") line. Returns the path
-    written, or None when no compile flags are known.
+    with the most common flags as the default ("*") line.
+    <library_outputs>: build logs of libraries the schemes call (e.g. the
+    csm_share build, whose shr_spfn_mod.F90 gets -O3 -fastsse and picks its
+    erfc with -DCPRPGI). Their sources are added to the written file with
+    their own flags, -D definitions included; atm
+    sources and the default keep the atm build's flags, and the library
+    flags are not kept in the record (the caller passes the logs each time).
+    Returns the path written, or None when no compile flags are known.
     """
     record_path = os.path.join(genccpp_dir, _CAPTURE_FLAGS_RECORD)
     record = {}
@@ -869,15 +887,26 @@ def write_capture_compile_flags(make_output, genccpp_dir, driver_dir):
         counts[tuple(flags)] = counts.get(tuple(flags), 0) + 1
     # end for
     default = max(counts, key=counts.get)
-    lines = ["# Written by CAM-SIMA's buildlib: the flags each Fortran source was",
-             "# compiled with in this case (* for the others), for the xdsl_ccpp",
-             "# capture replay build.",
-             " ".join(["*"] + list(default))]
-    lines += [" ".join([name] + record[name]) for name in sorted(record)]
-    text = "\n".join(lines) + "\n"
+    header = ["# Written by CAM-SIMA's buildlib: the flags each Fortran source was",
+              "# compiled with in this case (* for the others), for the xdsl_ccpp",
+              "# capture replay build.",
+              " ".join(["*"] + list(default))]
+    record_text = "\n".join(header + [" ".join([name] + record[name])
+                                      for name in sorted(record)]) + "\n"
     with open(record_path, "w", encoding='utf-8') as rfile:
-        rfile.write(text)
+        rfile.write(record_text)
     # end with
+    written = dict(record)
+    for lib_output in library_outputs:
+        for line in lib_output.splitlines():
+            parsed = _compile_command_flags(line, keep_defines=True)
+            if parsed is not None:
+                written.setdefault(parsed[0], parsed[1])
+            # end if
+        # end for
+    # end for
+    text = "\n".join(header + [" ".join([name] + written[name])
+                               for name in sorted(written)]) + "\n"
     out_path = os.path.join(driver_dir, _CAPTURE_FLAGS_FILE)
     with open(out_path, "w", encoding='utf-8') as ofile:
         ofile.write(text)

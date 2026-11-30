@@ -1006,12 +1006,13 @@ class ConfigCAM:
 
     #++++++++++++++++++++++++
 
-    def write_capture_compile_flags(self, make_output):
+    def write_capture_compile_flags(self, make_output, library_outputs=()):
         """
         With xdsl_ccpp scheme I/O capture and a test driver directory:
         write the compile flags of this build (<make_output>, the atm
         build's make output) to the driver directory, for the replay
-        build (cam_autogen.write_capture_compile_flags). Returns the path
+        build (cam_autogen.write_capture_compile_flags), plus the flags of
+        <library_outputs> (library build logs, e.g. csm_share). Returns the path
         written, or None.
         """
         if self.__ccpp_generator != "xdsl_ccpp":
@@ -1023,7 +1024,8 @@ class ConfigCAM:
         if not (scheme_spec and driver_dir and os.path.isdir(driver_dir)):
             return None
         # end if
-        return write_capture_compile_flags(make_output, genccpp_dir, driver_dir)
+        return write_capture_compile_flags(make_output, genccpp_dir, driver_dir,
+                                           library_outputs=library_outputs)
 
     #++++++++++++++++++++++++
 

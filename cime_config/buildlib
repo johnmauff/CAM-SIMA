@@ -6,6 +6,8 @@ create the cam library
 # Python system imports
 from typing import Optional
 import filecmp
+import glob
+import gzip
 import logging
 import os
 import re
@@ -218,10 +220,34 @@ def _build_cam():
 
         # xdsl_ccpp scheme I/O capture: the flags each source was compiled
         # with, for the capture replay build (no-op without a capture).
-        flags_file = config.write_capture_compile_flags(out)
+        # Schemes also call the share library (shr_spfn_mod: erfc, built
+        # with -O3 -fastsse), so its build log is read too.
+        flags_file = config.write_capture_compile_flags(
+            out, library_outputs=_library_build_logs(exeroot, ("csm_share",)))
         if flags_file:
             _LOGGER.info("Wrote capture compile flags: %s", flags_file)
         # end if
+
+###############################################################################
+def _library_build_logs(exeroot, libraries):
+###############################################################################
+    """
+    Text of the latest <exeroot>/<library>.bldlog.* (gzipped or not) for
+    each of <libraries>; a library without a log is skipped.
+    """
+    texts = []
+    for library in libraries:
+        logs = sorted(glob.glob(os.path.join(exeroot, f"{library}.bldlog.*")),
+                      key=os.path.getmtime)
+        if not logs:
+            continue
+        # end if
+        opener = gzip.open if logs[-1].endswith(".gz") else open
+        with opener(logs[-1], "rt", errors="replace") as lfile:
+            texts.append(lfile.read())
+        # end with
+    # end for
+    return texts
 
 ###############################################################################
 def _stage_mpas_build_tree(case: Case, logger: Optional[logging.Logger] = None) -> None:

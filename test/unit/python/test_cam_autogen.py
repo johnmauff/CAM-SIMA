@@ -1244,6 +1244,42 @@ class CaptureCompileFlagsTest(unittest.TestCase):
         self.assertEqual(written["a.F90"], self._BASE.split())
         self.assertEqual(written["b.F90"][-1], "-g")
 
+    def test_library_build_flags_cover_library_sources(self):
+        """Share-library sources (shr_spfn_mod: -O3 -fastsse) get their own
+        build's flags; atm sources and the '*' default are not changed."""
+        atm = self._output(["a", "b", "c"])
+        share_log = "\n".join([self._output(["shr_spfn_mod"], self._PUMAS),
+                               self._output(["a"], extra=" -g")])
+        write_capture_compile_flags(atm, self.genccpp_dir, self.driver_dir,
+                                    library_outputs=[share_log])
+        written = self._written()
+        self.assertIn("-fastsse", written["shr_spfn_mod.F90"])
+        self.assertEqual(written["a.F90"], self._BASE.split())
+        self.assertEqual(written["*"], self._BASE.split())
+
+    def test_library_sources_keep_their_preprocessor_definitions(self):
+        """shr_spfn_mod picks its erfc with -DCPRPGI (compiler-provided
+        derfc): library sources keep their -D definitions, atm sources
+        still drop theirs (the replay build sets those)."""
+        atm = "mpif90 -c -DATM_ONLY -O x.F90"
+        share_log = "mpif90 -c -DCPRPGI -D NO_R16 -I /inc -O3 shr_spfn_mod.F90"
+        write_capture_compile_flags(atm, self.genccpp_dir, self.driver_dir,
+                                    library_outputs=[share_log])
+        written = self._written()
+        self.assertEqual(written["shr_spfn_mod.F90"], ["-DCPRPGI", "-DNO_R16", "-O3"])
+        self.assertEqual(written["x.F90"], ["-O"])
+
+    def test_library_flags_not_kept_in_the_atm_record(self):
+        """A later call without the library build still lists it from that
+        call only: the record of atm flags is not polluted."""
+        write_capture_compile_flags(self._output(["a"]), self.genccpp_dir, self.driver_dir,
+                                    library_outputs=[self._output(["shr_spfn_mod"],
+                                                                  self._PUMAS)])
+        write_capture_compile_flags(self._output(["b"]), self.genccpp_dir, self.driver_dir)
+        written = self._written()
+        self.assertNotIn("shr_spfn_mod.F90", written)
+        self.assertEqual(set(written), {"*", "a.F90", "b.F90"})
+
     def test_nothing_written_without_compile_commands(self):
         """No known flags: no file."""
         self.assertIsNone(write_capture_compile_flags("make: nothing to be done",

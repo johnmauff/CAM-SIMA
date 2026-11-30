@@ -13,7 +13,7 @@ confirmed bit-for-bit against the nvhpc CPU build.
 - 😀 optimized on the CPU and the GPU
 
 Generated 2026-11-29 by `tools/gpu_scheme_status.py`
-(CAM-SIMA `f81370c`, atmospheric_physics `b278f6d`) from GPU
+(CAM-SIMA `3c63f14`, atmospheric_physics `b278f6d`) from GPU
 tests that passed bit-for-bit against their CPU baselines: xdsl158gpu; also verified elsewhere: `rrtmgp_inputs`, `zm_conv_cloud_top`
 (35 cases). A scheme is ✅ when its own routines carry OpenACC
 directives (or, for `micro_pumas_ccpp`, the package it calls runs on the GPU), its
@@ -86,9 +86,9 @@ come from the cam4 and FPHYStest runs.
 | `micro_pumas_ccpp_optics_limiter` |  | 🧪 ✅ | 🧪 ✅ |
 | `ndrop_bam_ccpp` |  | ❌ | ❌ |
 | `nucleate_ice_ccpp` |  | ❌ | ❌ |
-| `park_macrophysics` |  | ❌ |  |
-| `park_macrophysics_detrain` |  | ❌ |  |
-| `park_macrophysics_save_qtlcwat` |  | ❌ |  |
+| `park_macrophysics` |  | 🧪 ❌ |  |
+| `park_macrophysics_detrain` |  | 🧪 ❌ |  |
+| `park_macrophysics_save_qtlcwat` |  | 🧪 ❌ |  |
 | `prescribe_lower_boundary_conditions` | ❌ |  |  |
 | `prescribe_radiative_gas_concentrations` | ✅ | ✅ | ✅ |
 | `prescribe_radiative_gas_vertical_profiles` | 🧪 ✅ |  |  |
@@ -148,7 +148,7 @@ come from the cam4 and FPHYStest runs.
 | `tropopause_find` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
 | `turbulent_mountain_stress_add_drag_coefficient` |  | 🧪 ✅ |  |
 | `update_dry_static_energy` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
-| `uw_convect_shallow` |  | ❌ |  |
+| `uw_convect_shallow` |  | 🧪 ❌ |  |
 | `vertical_diffusion_diffuse_dry_static_energy` | 🧪 ✅ | 🧪 ✅ |  |
 | `vertical_diffusion_diffuse_horizontal_momentum` | 🧪 ✅ | 🧪 ✅ |  |
 | `vertical_diffusion_diffuse_tracers` | 🧪 ✅ | 🧪 ✅ |  |
