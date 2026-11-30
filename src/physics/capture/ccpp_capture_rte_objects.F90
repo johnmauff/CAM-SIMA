@@ -81,6 +81,8 @@ module ccpp_capture_rte_objects
    public :: ccpp_capture_rte_fluxes_byband_device_enter
    public :: ccpp_capture_rte_fluxes_byband_device_exit
    public :: ccpp_capture_rte_gas_concs_device_enter, ccpp_capture_rte_gas_concs_device_exit
+   public :: ccpp_capture_rte_props_1scl_release, ccpp_capture_rte_props_2str_release
+   public :: ccpp_capture_rte_sources_lw_release, ccpp_capture_rte_gas_concs_release
 
    character(len=*), parameter :: dims_band = 'band_limit,number_of_bands'
    character(len=*), parameter :: dims_gpt3 = 'ncol,nlay,number_of_gpoints'
@@ -1157,5 +1159,60 @@ contains
 
       write(0,*) 'ccpp_capture_rte_objects: ', trim(path), ': ', trim(errmsg)
    end subroutine warn
+
+   !-----------------------------------------------------------------------
+   ! Release routines (handler key release): a test driver calls one before
+   ! each call of a scheme taking the object intent(out). On entry the
+   ! compiler deallocates the object's allocatable components without RTE's
+   ! cleanup, so device copies the previous replayed call left behind would
+   ! stay mapped to freed host memory, and a later allocation there aborts
+   ! as "partially present" (rrtmgp_inputs' gas_concs_sw). Each routine
+   ! does what rrtmgp_post's free_* routines do between radiation steps in a
+   ! model run: delete the device copies, then free the object.
+   !-----------------------------------------------------------------------
+
+   subroutine ccpp_capture_rte_props_1scl_release(obj)
+      type(ty_optical_props_1scl_ccpp), intent(inout) :: obj
+      character(len=128) :: errmsg
+
+      if (allocated(obj%optical_props%tau)) then
+         !$acc exit data delete(obj%optical_props%tau)
+         !$acc exit data delete(obj%optical_props)
+      end if
+      errmsg = obj%optical_props%finalize_1scl()
+      call obj%optical_props%finalize()
+   end subroutine ccpp_capture_rte_props_1scl_release
+
+   subroutine ccpp_capture_rte_props_2str_release(obj)
+      type(ty_optical_props_2str_ccpp), intent(inout) :: obj
+      character(len=128) :: errmsg
+
+      if (allocated(obj%optical_props%tau)) then
+         !$acc exit data delete(obj%optical_props%tau, obj%optical_props%ssa, &
+         !$acc                  obj%optical_props%g)
+         !$acc exit data delete(obj%optical_props)
+      end if
+      errmsg = obj%optical_props%finalize_2str()
+      call obj%optical_props%finalize()
+   end subroutine ccpp_capture_rte_props_2str_release
+
+   subroutine ccpp_capture_rte_sources_lw_release(obj)
+      type(ty_source_func_lw_ccpp), intent(inout) :: obj
+
+      if (allocated(obj%sources%lay_source)) then
+         !$acc exit data delete(obj%sources%lay_source, obj%sources%lev_source, &
+         !$acc                  obj%sources%sfc_source, obj%sources%sfc_source_Jac)
+         !$acc exit data delete(obj%sources)
+      end if
+      call obj%sources%finalize()
+   end subroutine ccpp_capture_rte_sources_lw_release
+
+   subroutine ccpp_capture_rte_gas_concs_release(obj)
+      type(ty_gas_concs_ccpp), intent(inout) :: obj
+
+      ! RTE's reset deletes the concentrations' device copies before it
+      ! deallocates them
+      call obj%reset()
+   end subroutine ccpp_capture_rte_gas_concs_release
 
 end module ccpp_capture_rte_objects
