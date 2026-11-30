@@ -12,10 +12,10 @@ confirmed bit-for-bit against the nvhpc CPU build.
 - blank: the scheme is not in that configuration's suite
 - 😀 optimized on the CPU and the GPU
 
-Generated 2026-11-21 by `tools/gpu_scheme_status.py`
-(CAM-SIMA `68fc1c4`, atmospheric_physics `28c4f6b`) from GPU
-tests that passed bit-for-bit against their CPU baselines: xdsl99gpu, xdsl101gpu, xdsl102gpu, xdsl104gpu, xdsl105gpu, xdsl106gpu, xdsl107gpu, xdsl108gpu, xdsl109gpu, xdsl110gpu, xdsl111gpu, xdsl112gpu, xdsl113gpu, xdsl114gpu, xdsl115gpu, xdsl117gpu, xdsl118gpu, xdsl119gpu, xdsl120gpu, xdsl121gpu, xdsl122gpu, xdsl124gpu; also verified elsewhere: `rrtmgp_inputs`, `zm_conv_cloud_top`
-(278 cases). A scheme is ✅ when its own routines carry OpenACC
+Generated 2026-11-29 by `tools/gpu_scheme_status.py`
+(CAM-SIMA `f81370c`, atmospheric_physics `b278f6d`) from GPU
+tests that passed bit-for-bit against their CPU baselines: xdsl158gpu; also verified elsewhere: `rrtmgp_inputs`, `zm_conv_cloud_top`
+(35 cases). A scheme is ✅ when its own routines carry OpenACC
 directives (or, for `micro_pumas_ccpp`, the package it calls runs on the GPU), its
 object is compiled with OpenACC (`ccs_config/machines/Depends.nvhpc`), and it
 runs in one of those tests. Verification is per scheme, so a scheme verified in
@@ -24,7 +24,7 @@ come from the cam4 and FPHYStest runs.
 
 | Scheme | cam4 | cam5 | cam7 |
 |---|:---:|:---:|:---:|
-| **Physics schemes** (✅ / schemes, ➖ not counted) | **103/106** | **88/96** | **72/87** |
+| **Physics schemes** (✅ / schemes, ➖ not counted) | **104/106** | **90/102** | **73/87** |
 | `aerosol_optics` |  |  | ❌ |
 | `apply_constituent_tendencies` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
 | `apply_heating_rate` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
@@ -55,8 +55,8 @@ come from the cam4 and FPHYStest runs.
 | `compute_subgrid_vertical_velocity_clubb` |  |  | 🧪 ✅ |
 | `compute_subgrid_vertical_velocity_tke` |  | ❌ |  |
 | `compute_total_precipitation_rate` |  |  | 🧪 ✅ |
-| `convect_shallow_sum_to_deep` | 🧪 ✅ |  |  |
-| `convective_cloud_cover` | 🧪 ✅ |  |  |
+| `convect_shallow_sum_to_deep` | 🧪 ✅ | 🧪 ✅ |  |
+| `convective_cloud_cover` | 🧪 ✅ | 🧪 ✅ |  |
 | `convective_cloud_water` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
 | `convert_dry_constituent_tendencies_to_dry_air_basis` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
 | `dadadj` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
@@ -86,10 +86,13 @@ come from the cam4 and FPHYStest runs.
 | `micro_pumas_ccpp_optics_limiter` |  | 🧪 ✅ | 🧪 ✅ |
 | `ndrop_bam_ccpp` |  | ❌ | ❌ |
 | `nucleate_ice_ccpp` |  | ❌ | ❌ |
+| `park_macrophysics` |  | ❌ |  |
+| `park_macrophysics_detrain` |  | ❌ |  |
+| `park_macrophysics_save_qtlcwat` |  | ❌ |  |
 | `prescribe_lower_boundary_conditions` | ❌ |  |  |
 | `prescribe_radiative_gas_concentrations` | ✅ | ✅ | ✅ |
 | `prescribe_radiative_gas_vertical_profiles` | 🧪 ✅ |  |  |
-| `prescribed_aerosol_deposition_flux` | ❌ |  | ❌ |
+| `prescribed_aerosol_deposition_flux` | ✅ |  | ✅ |
 | `prescribed_aerosols` | ✅ | ✅ | ✅ |
 | `prescribed_ozone` | ✅ | ✅ | ✅ |
 | `prescribed_volcanic_aerosol` | ✅ |  | ✅ |
@@ -145,6 +148,7 @@ come from the cam4 and FPHYStest runs.
 | `tropopause_find` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
 | `turbulent_mountain_stress_add_drag_coefficient` |  | 🧪 ✅ |  |
 | `update_dry_static_energy` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
+| `uw_convect_shallow` |  | ❌ |  |
 | `vertical_diffusion_diffuse_dry_static_energy` | 🧪 ✅ | 🧪 ✅ |  |
 | `vertical_diffusion_diffuse_horizontal_momentum` | 🧪 ✅ | 🧪 ✅ |  |
 | `vertical_diffusion_diffuse_tracers` | 🧪 ✅ | 🧪 ✅ |  |
@@ -185,51 +189,53 @@ come from the cam4 and FPHYStest runs.
 | `vertical_diffusion_options` | ❌ | ❌ |  |
 | `zero_upper_boundary_condition` | ❌ | ❌ |  |
 | `zm_conv_options` | ❌ | ❌ | ❌ |
-| **Diagnostics schemes** (✅ / schemes, ➖ not counted) | **0/33** | **0/21** | **0/26** |
-| `aerosol_optics_diagnostics` | ❌ |  | ❌ |
+| **Diagnostics schemes** (✅ / schemes, ➖ not counted) | **22/33** | **14/28** | **12/26** |
+| `aerosol_optics_diagnostics` | ✅ |  | ✅ |
 | `beljaars_drag_diagnostics` |  | ❌ | ❌ |
 | `bretherton_park_diff_diagnostics` |  | ❌ |  |
 | `check_energy_fix_diagnostics` |  |  | ❌ |
 | `check_energy_gmean_diagnostics` | ➖ | ➖ | ➖ |
-| `cloud_cover_diagnostics` | ❌ |  |  |
-| `cloud_particle_sedimentation_diagnostics` | ❌ |  |  |
-| `cloud_water_paths_diagnostics` | ❌ | ❌ | ❌ |
-| `compute_cloud_fraction_diagnostics` | ❌ |  |  |
-| `convect_shallow_diagnostics` | ❌ |  |  |
-| `convect_shallow_diagnostics_after_convective_evaporation` | ❌ |  |  |
-| `convect_shallow_diagnostics_after_shallow_scheme` | ❌ |  |  |
-| `convect_shallow_diagnostics_after_sum_to_deep` | ❌ |  |  |
-| `convective_cloud_cover_diagnostics` | ❌ |  |  |
+| `cloud_cover_diagnostics` | ✅ |  |  |
+| `cloud_particle_sedimentation_diagnostics` | ✅ |  |  |
+| `cloud_water_paths_diagnostics` | ✅ | ✅ | ✅ |
+| `compute_cloud_fraction_diagnostics` | ❌ | ❌ |  |
+| `convect_shallow_diagnostics` | ❌ | ❌ |  |
+| `convect_shallow_diagnostics_after_convective_evaporation` | ✅ |  |  |
+| `convect_shallow_diagnostics_after_shallow_scheme` | ✅ | ✅ |  |
+| `convect_shallow_diagnostics_after_sum_to_deep` | ✅ | ✅ |  |
+| `convective_cloud_cover_diagnostics` | ❌ | ❌ |  |
 | `convective_cloud_water_diagnostics` | ❌ | ❌ | ❌ |
-| `gravity_wave_drag_common_diagnostics` | ❌ | ❌ | ❌ |
+| `gravity_wave_drag_common_diagnostics` | ✅ | ✅ | ✅ |
 | `gravity_wave_drag_convection_deep_diagnostics` |  |  | ❌ |
 | `gravity_wave_drag_frontogenesis_diagnostics` |  |  | ❌ |
 | `gravity_wave_drag_moving_mountain_diagnostics` |  |  | ❌ |
-| `gravity_wave_drag_orographic_diagnostics` | ❌ |  |  |
+| `gravity_wave_drag_orographic_diagnostics` | ✅ |  |  |
 | `gravity_wave_drag_ridge_beta_diagnostics` |  |  | ❌ |
 | `holtslag_boville_diff_diagnostics` | ❌ |  |  |
 | `mcsp_diagnostics` |  |  | ❌ |
 | `ndrop_bam_diagnostics` |  | ❌ | ❌ |
 | `nucleate_ice_diagnostics` |  | ❌ | ❌ |
+| `park_macrophysics_diagnostics` |  | ❌ |  |
 | `rk_stratiform_cloud_fraction_perturbation_diagnostics` | ❌ |  |  |
-| `rk_stratiform_cloud_optical_properties_diagnostics` | ❌ |  |  |
+| `rk_stratiform_cloud_optical_properties_diagnostics` | ✅ |  |  |
 | `rk_stratiform_condensate_repartioning_diagnostics` | ❌ |  |  |
 | `rk_stratiform_diagnostics` | ❌ |  |  |
-| `rk_stratiform_prognostic_cloud_water_tendencies_diagnostics` | ❌ |  |  |
+| `rk_stratiform_prognostic_cloud_water_tendencies_diagnostics` | ✅ |  |  |
 | `rrtmgp_cloud_diagnostics` | ❌ | ❌ | ❌ |
-| `rrtmgp_diagnostics` | ❌ | ❌ | ❌ |
-| `rrtmgp_lw_diagnostics` | ❌ | ❌ | ❌ |
-| `rrtmgp_sw_diagnostics` | ❌ | ❌ | ❌ |
+| `rrtmgp_diagnostics` | ✅ | ✅ | ✅ |
+| `rrtmgp_lw_diagnostics` | ✅ | ✅ | ✅ |
+| `rrtmgp_sw_diagnostics` | ✅ | ✅ | ✅ |
 | `scale_subgrid_vertical_velocity_diagnostics` |  | ❌ | ❌ |
-| `sima_state_diagnostics` | ❌ | ❌ | ❌ |
+| `sima_state_diagnostics` | ✅ | ✅ | ✅ |
 | `sima_tend_diagnostics` | ❌ | ❌ | ❌ |
-| `surface_coupling_diagnostics` | ❌ |  |  |
-| `tropopause_diagnostics` | ❌ | ❌ | ❌ |
-| `vertical_diffusion_tendencies_diagnostics` | ❌ | ❌ |  |
-| `zm_convr_tendency_diagnostics` | ❌ | ❌ | ❌ |
-| `zm_diagnostics` | ❌ | ❌ | ❌ |
-| `zm_evap_tendency_diagnostics` | ❌ | ❌ | ❌ |
-| `zm_momtran_tendency_diagnostics` | ❌ | ❌ | ❌ |
+| `surface_coupling_diagnostics` | ✅ |  |  |
+| `tropopause_diagnostics` | ✅ | ✅ | ✅ |
+| `uw_convect_shallow_diagnostics` |  | ❌ |  |
+| `vertical_diffusion_tendencies_diagnostics` | ✅ | ✅ |  |
+| `zm_convr_tendency_diagnostics` | ✅ | ✅ | ✅ |
+| `zm_diagnostics` | ✅ | ✅ | ✅ |
+| `zm_evap_tendency_diagnostics` | ✅ | ✅ | ✅ |
+| `zm_momtran_tendency_diagnostics` | ✅ | ✅ | ✅ |
 | `zm_tendency_diagnostics` | ❌ | ❌ | ❌ |
 
 ¹ No OpenACC in the CCPP wrapper itself; the package it calls runs on the GPU
