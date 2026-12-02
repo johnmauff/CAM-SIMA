@@ -17,7 +17,7 @@ hist_max_frames;h1: 1
 hist_add_inst_fields;h1: T, U, V, ZM, OMEGA, PS, PHIS, PMID
 
 ! constituent diagnostics
-hist_add_inst_fields;h1: Q, CLDLIQ, CLDICE, numliq, numice
+hist_add_inst_fields;h1: Q, CLDLIQ, CLDICE, NUMLIQ, NUMICE
 
 ! orographic gravity waves
 hist_add_inst_fields;h1: TAUGWX, TAUGWY
