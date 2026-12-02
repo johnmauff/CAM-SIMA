@@ -12,8 +12,8 @@ confirmed bit-for-bit against the nvhpc CPU build.
 - blank: the scheme is not in that configuration's suite
 - 😀 optimized on the CPU and the GPU
 
-Generated 2026-11-29 by `tools/gpu_scheme_status.py`
-(CAM-SIMA `3c63f14`, atmospheric_physics `b278f6d`) from GPU
+Generated 2026-12-02 by `tools/gpu_scheme_status.py`
+(CAM-SIMA `e8358d7`, atmospheric_physics `9ade760`) from GPU
 tests that passed bit-for-bit against their CPU baselines: xdsl158gpu; also verified elsewhere: `rrtmgp_inputs`, `zm_conv_cloud_top`
 (35 cases). A scheme is ✅ when its own routines carry OpenACC
 directives (or, for `micro_pumas_ccpp`, the package it calls runs on the GPU), its
@@ -24,17 +24,17 @@ come from the cam4 and FPHYStest runs.
 
 | Scheme | cam4 | cam5 | cam7 |
 |---|:---:|:---:|:---:|
-| **Physics schemes** (✅ / schemes, ➖ not counted) | **104/106** | **90/102** | **73/87** |
+| **Physics schemes** (✅ / schemes, ➖ not counted) | **104/106** | **95/110** | **73/87** |
 | `aerosol_optics` |  |  | ❌ |
 | `apply_constituent_tendencies` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
 | `apply_heating_rate` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
 | `apply_tendency_of_air_temperature` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
 | `apply_tendency_of_eastward_wind` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
 | `apply_tendency_of_northward_wind` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
-| `beljaars_add_wind_damping_rate` |  | ❌ |  |
+| `beljaars_add_wind_damping_rate` |  | 🧪 ❌ |  |
 | `beljaars_drag` |  | 🧪 ✅ | 🧪 ✅ |
 | `bretherton_park_diff` |  | 🧪 ❌ |  |
-| `bulk_aerosol_optics` | 🧪 ✅ |  |  |
+| `bulk_aerosol_optics` | 🧪 ✅ | 🧪 ✅ |  |
 | `calc_dry_air_ideal_gas_density` | 🧪 ✅ | 🧪 ✅ |  |
 | `calculate_net_heating` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
 | `check_energy_chng` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
@@ -53,7 +53,7 @@ come from the cam4 and FPHYStest runs.
 | `compute_kinematic_fluxes_and_obklen` | 🧪 ✅ | 🧪 ✅ |  |
 | `compute_relative_humidity` |  |  | ❌ |
 | `compute_subgrid_vertical_velocity_clubb` |  |  | 🧪 ✅ |
-| `compute_subgrid_vertical_velocity_tke` |  | ❌ |  |
+| `compute_subgrid_vertical_velocity_tke` |  | 🧪 ❌ |  |
 | `compute_total_precipitation_rate` |  |  | 🧪 ✅ |
 | `convect_shallow_sum_to_deep` | 🧪 ✅ | 🧪 ✅ |  |
 | `convective_cloud_cover` | 🧪 ✅ | 🧪 ✅ |  |
@@ -88,15 +88,17 @@ come from the cam4 and FPHYStest runs.
 | `nucleate_ice_ccpp` |  | ❌ | ❌ |
 | `park_macrophysics` |  | 🧪 ❌ |  |
 | `park_macrophysics_detrain` |  | 🧪 ❌ |  |
+| `park_macrophysics_save_concld` |  | 🧪 ❌ |  |
 | `park_macrophysics_save_qtlcwat` |  | 🧪 ❌ |  |
-| `prescribe_lower_boundary_conditions` | ❌ |  |  |
+| `prescribe_lower_boundary_conditions` | ❌ | ❌ |  |
 | `prescribe_radiative_gas_concentrations` | ✅ | ✅ | ✅ |
-| `prescribe_radiative_gas_vertical_profiles` | 🧪 ✅ |  |  |
-| `prescribed_aerosol_deposition_flux` | ✅ |  | ✅ |
+| `prescribe_radiative_gas_vertical_profiles` | 🧪 ✅ | 🧪 ✅ |  |
+| `prescribed_aerosol_deposition_flux` | ✅ | ✅ | ✅ |
 | `prescribed_aerosols` | ✅ | ✅ | ✅ |
 | `prescribed_ozone` | ✅ | ✅ | ✅ |
-| `prescribed_volcanic_aerosol` | ✅ |  | ✅ |
+| `prescribed_volcanic_aerosol` | ✅ | ✅ | ✅ |
 | `prognostic_cloud_water` | 🧪 ✅ |  |  |
+| `pumas_downstream_exports` |  | 🧪 ❌ |  |
 | `pumas_post_main` |  | 🧪 ✅ | 🧪 ✅ |
 | `qneg` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
 | `rebin_seasalt` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
@@ -167,10 +169,10 @@ come from the cam4 and FPHYStest runs.
 | `zm_conv_evap` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
 | `zm_conv_momtran` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
 | `zm_convr` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
-| `zm_prepare_flux_for_check_energy` | 🧪 ✅ |  | 🧪 ✅ |
-| **Register/init/final-only schemes** (✅ / schemes, ➖ not counted) | **1/15** | **1/13** | **1/12** |
-| `bulk_aerosol_optics_sizes` | ❌ |  |  |
-| `bulk_aerosol_optics_tables` | ❌ |  |  |
+| `zm_prepare_flux_for_check_energy` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
+| **Register/init/final-only schemes** (✅ / schemes, ➖ not counted) | **1/15** | **1/17** | **1/12** |
+| `bulk_aerosol_optics_sizes` | ❌ | ❌ |  |
+| `bulk_aerosol_optics_tables` | ❌ | ❌ |  |
 | `cloud_fraction_options` | ❌ | ❌ | ❌ |
 | `clubb_stub` |  |  | ❌ |
 | `gravity_wave_drag_ridge` |  |  | ❌ |
@@ -179,18 +181,19 @@ come from the cam4 and FPHYStest runs.
 | `hetfrz_classnuc_stub` |  | ❌ | ❌ |
 | `holtslag_boville_diff` | ❌ |  |  |
 | `holtslag_boville_diff_options` | ❌ |  |  |
+| `no_clubb_stub` |  | ❌ |  |
 | `pumas_pre_main` |  | ❌ | ❌ |
 | `rrtmgp_cloud_optics_setup` | ✅ | ✅ | ✅ |
 | `rrtmgp_inputs_setup` | ❌ | ❌ | ❌ |
 | `rrtmgp_sw_solar_var_setup` | ❌ | ❌ | ❌ |
-| `set_cloud_fraction_top` |  |  | ❌ |
+| `set_cloud_fraction_top` |  | ❌ | ❌ |
 | `to_be_ccppized_temporary` | ❌ | ❌ | ❌ |
 | `vertical_diffusion_not_use_rairv` | ❌ | ❌ |  |
 | `vertical_diffusion_options` | ❌ | ❌ |  |
 | `zero_upper_boundary_condition` | ❌ | ❌ |  |
 | `zm_conv_options` | ❌ | ❌ | ❌ |
-| **Diagnostics schemes** (✅ / schemes, ➖ not counted) | **22/33** | **14/28** | **12/26** |
-| `aerosol_optics_diagnostics` | ✅ |  | ✅ |
+| **Diagnostics schemes** (✅ / schemes, ➖ not counted) | **22/33** | **17/31** | **12/26** |
+| `aerosol_optics_diagnostics` | ✅ | ✅ | ✅ |
 | `beljaars_drag_diagnostics` |  | ❌ | ❌ |
 | `bretherton_park_diff_diagnostics` |  | ❌ |  |
 | `check_energy_fix_diagnostics` |  |  | ❌ |
@@ -209,7 +212,7 @@ come from the cam4 and FPHYStest runs.
 | `gravity_wave_drag_convection_deep_diagnostics` |  |  | ❌ |
 | `gravity_wave_drag_frontogenesis_diagnostics` |  |  | ❌ |
 | `gravity_wave_drag_moving_mountain_diagnostics` |  |  | ❌ |
-| `gravity_wave_drag_orographic_diagnostics` | ✅ |  |  |
+| `gravity_wave_drag_orographic_diagnostics` | ✅ | ✅ |  |
 | `gravity_wave_drag_ridge_beta_diagnostics` |  |  | ❌ |
 | `holtslag_boville_diff_diagnostics` | ❌ |  |  |
 | `mcsp_diagnostics` |  |  | ❌ |
@@ -228,7 +231,7 @@ come from the cam4 and FPHYStest runs.
 | `scale_subgrid_vertical_velocity_diagnostics` |  | ❌ | ❌ |
 | `sima_state_diagnostics` | ✅ | ✅ | ✅ |
 | `sima_tend_diagnostics` | ❌ | ❌ | ❌ |
-| `surface_coupling_diagnostics` | ✅ |  |  |
+| `surface_coupling_diagnostics` | ✅ | ✅ |  |
 | `tropopause_diagnostics` | ✅ | ✅ | ✅ |
 | `uw_convect_shallow_diagnostics` |  | ❌ |  |
 | `vertical_diffusion_tendencies_diagnostics` | ✅ | ✅ |  |
