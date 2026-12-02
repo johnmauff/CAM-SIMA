@@ -1,0 +1,2 @@
+! CAM5 aquaplanet initial state on the ne30 GLL grid, 30 levels.
+ncdata = '/glade/campaign/cesm/cesmdata/inputdata/atm/cam/inic/se/ape_cam5_ne30np4_L30_c170417.nc'

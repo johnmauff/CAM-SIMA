@@ -817,6 +817,42 @@
       <option name="comment">CAM4 aquaplanet performance, SE ne30pg3, one GPU node (24 ranks, 6 per A100)</option>
     </options>
   </test>
+  <test compset="QPC5" grid="ne30pg3_ne30pg3_mg17" name="SMS_Ld1" testmods="cam/perf_se_cam5_derecho">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="sima_perf"/>
+    </machines>
+    <options>
+      <option name="wallclock">01:00:00</option>
+      <option name="comment">CAM5 aquaplanet performance, SE ne30pg3, 512 CPU ranks (4 nodes)</option>
+    </options>
+  </test>
+  <test compset="QPC5" grid="ne30pg3_ne30pg3_mg17" name="SMS_Ld1" testmods="cam/perf_se_cam5_derecho_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="sima_perf"/>
+    </machines>
+    <options>
+      <option name="wallclock">01:00:00</option>
+      <option name="comment">CAM5 aquaplanet performance, SE ne30pg3, one GPU node (24 ranks, 6 per A100)</option>
+    </options>
+  </test>
+  <test compset="QPC5" grid="mpasa120_mpasa120" name="SMS_Ld1" testmods="cam/perf_analy_ic_cam5_derecho">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="sima_perf"/>
+    </machines>
+    <options>
+      <option name="wallclock">01:00:00</option>
+      <option name="comment">CAM5 aquaplanet performance, MPAS 120 km, analytic ICs, L32, 512 CPU ranks (4 nodes)</option>
+    </options>
+  </test>
+  <test compset="QPC5" grid="mpasa120_mpasa120" name="SMS_Ld1" testmods="cam/perf_analy_ic_cam5_derecho_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="sima_perf"/>
+    </machines>
+    <options>
+      <option name="wallclock">01:00:00</option>
+      <option name="comment">CAM5 aquaplanet performance, MPAS 120 km, analytic ICs, L32, one GPU node (24 ranks, 6 per A100)</option>
+    </options>
+  </test>
 
   <test compset="FHIST_C4" grid="ne3pg3_ne3pg3_mt233" name="SMS_D_Ln9" testmods="cam/outfrq_se_cam4">
     <machines>
@@ -840,6 +876,122 @@
     <options>
       <option name="wallclock">00:30:00</option>
       <option name="comment">GPU version, compared with its nvhpc CPU test: CAM4 AMIP-style test with SE-CSLAM dycore at ne3 (ultra-low) resolution with transient historical forcings (time-varying GHG, ozone, aerosol, volcanic, and solar datasets; time-varying SSTs) in debug mode</option>
+    </options>
+  </test>
+  <test compset="FHIST_C5" grid="ne3pg3_ne3pg3_mt233" name="SMS_D_Ln9" testmods="cam/outfrq_se_cam5">
+    <machines>
+      <machine name="derecho" compiler="gnu" category="aux_sima"/>
+      <machine name="derecho" compiler="intel" category="aux_sima"/>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:30:00</option>
+      <option name="comment">CAM5 (CAM-SIMA: PUMAS, Park, UW shallow, UW PBL + Beljaars, RRTMGP, prescribed bulk aerosols) AMIP-style test with SE-CSLAM dycore at ne3 (ultra-low) resolution, L30, with transient historical forcings, in debug mode</option>
+    </options>
+  </test>
+  <test compset="F2000_C5" grid="ne3pg3_ne3pg3_mt233" name="SMS_D_Ln9" testmods="cam/outfrq_se_cam5">
+    <machines>
+      <machine name="derecho" compiler="gnu" category="aux_sima"/>
+      <machine name="derecho" compiler="intel" category="aux_sima"/>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:30:00</option>
+      <option name="comment">CAM5 (CAM-SIMA: PUMAS, Park, UW shallow, UW PBL + Beljaars, RRTMGP, prescribed bulk aerosols) test with SE-CSLAM dycore at ne3 (ultra-low) resolution, L30, with year-2000 climatological forcings, in debug mode</option>
+    </options>
+  </test>
+  <test compset="FHIST_C5" grid="ne3pg3_ne3pg3_mt233" name="SMS_Ln9" testmods="cam/outfrq_se_cam5">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:30:00</option>
+      <option name="comment">CAM5 AMIP-style test with SE-CSLAM dycore at ne3 (ultra-low) resolution, L30, with transient historical forcings, optimized build: CPU side of the non-debug CPU/GPU comparison (nvfortran -O0 device code is suspect in DEBUG GPU builds)</option>
+    </options>
+  </test>
+  <test compset="FHIST_C5" grid="ne3pg3_ne3pg3_mt233" name="SMS_D_Ln9" testmods="cam/outfrq_se_cam5_nccons">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:30:00</option>
+      <option name="comment">CAM5 AMIP-style test with SE-CSLAM dycore at ne3, L30, PUMAS with fixed droplet/ice number (nccons/nicons), in debug mode: CPU side of a CPU/GPU diagnosis of the ndrop_bam/nucleate_ice path</option>
+    </options>
+  </test>
+  <test compset="QPC5" grid="mpasa120_mpasa120" name="SMS_D_Ln9" testmods="cam/outfrq_analy_ic_cam5">
+    <machines>
+      <machine name="derecho" compiler="gnu" category="aux_sima"/>
+      <machine name="derecho" compiler="intel" category="aux_sima"/>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:30:00</option>
+      <option name="comment">Aquaplanet CAM5 (CAM-SIMA cam5 suite, fixed droplet/ice number) test with MPAS dycore at 120 km, analytic ICs, L32, in debug mode</option>
+    </options>
+  </test>
+  <test compset="QPC5" grid="mpasa120_mpasa120" name="SMS_D_Ln9" testmods="cam/outfrq_analy_ic_cam5_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">01:00:00</option>
+      <option name="comment">GPU version, compared with its nvhpc CPU test: Aquaplanet CAM5 test with MPAS dycore at 120 km, analytic ICs, L32, in debug mode</option>
+    </options>
+  </test>
+  <test compset="QPC5" grid="ne3pg3_ne3pg3_mt233" name="SMS_D_Ln9" testmods="cam/outfrq_se_cam5">
+    <machines>
+      <machine name="derecho" compiler="gnu" category="aux_sima"/>
+      <machine name="derecho" compiler="intel" category="aux_sima"/>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:30:00</option>
+      <option name="comment">Aquaplanet CAM5 (CAM-SIMA cam5 suite, fixed droplet/ice number) test with SE-CSLAM dycore at ne3 (ultra-low) resolution, L30, in debug mode</option>
+    </options>
+  </test>
+  <test compset="QPC5" grid="ne3pg3_ne3pg3_mt233" name="SMS_D_Ln9" testmods="cam/outfrq_se_cam5_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">01:00:00</option>
+      <option name="comment">GPU version, compared with its nvhpc CPU test: Aquaplanet CAM5 test with SE-CSLAM dycore at ne3 (ultra-low) resolution, L30, in debug mode</option>
+    </options>
+  </test>
+  <test compset="FHIST_C5" grid="ne3pg3_ne3pg3_mt233" name="SMS_D_Ln9" testmods="cam/outfrq_se_cam5_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">01:00:00</option>
+      <option name="comment">GPU version, compared with its nvhpc CPU test: CAM5 AMIP-style test with SE-CSLAM dycore at ne3 (ultra-low) resolution, L30, with transient historical forcings, in debug mode</option>
+    </options>
+  </test>
+  <test compset="F2000_C5" grid="ne3pg3_ne3pg3_mt233" name="SMS_D_Ln9" testmods="cam/outfrq_se_cam5_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">01:00:00</option>
+      <option name="comment">GPU version, compared with its nvhpc CPU test: CAM5 test with SE-CSLAM dycore at ne3 (ultra-low) resolution, L30, with year-2000 climatological forcings, in debug mode</option>
+    </options>
+  </test>
+  <test compset="FHIST_C5" grid="ne3pg3_ne3pg3_mt233" name="SMS_Ln9" testmods="cam/outfrq_se_cam5_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">01:00:00</option>
+      <option name="comment">GPU version, compared with its nvhpc CPU test: CAM5 AMIP-style test with SE-CSLAM dycore at ne3 (ultra-low) resolution, L30, with transient historical forcings, optimized build</option>
+    </options>
+  </test>
+  <test compset="FHIST_C5" grid="ne3pg3_ne3pg3_mt233" name="SMS_D_Ln9" testmods="cam/outfrq_se_cam5_nccons_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">01:00:00</option>
+      <option name="comment">GPU version, compared with its nvhpc CPU test: CAM5 AMIP-style test with SE-CSLAM dycore at ne3, L30, PUMAS with fixed droplet/ice number (nccons/nicons), in debug mode</option>
     </options>
   </test>
 

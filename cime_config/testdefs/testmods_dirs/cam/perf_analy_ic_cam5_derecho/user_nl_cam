@@ -1,0 +1,3 @@
+! set analytic ICs (as cam/outfrq_analy_ic_cam5; pver defaults to 32 for MPAS
+! analytic ICs)
+analytic_ic_type=held_suarez_1994

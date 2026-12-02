@@ -1,0 +1,6 @@
+! Diagnostic variant of outfrq_se_cam5 (2026-11-30): PUMAS with fixed droplet
+! and ice number (as QPC5), so npccn/naai from ndrop_bam/nucleate_ice are not
+! used. QPC5 matches CPU/GPU bit-for-bit while FHIST_C5/F2000_C5 differ; this
+! tests whether the ndrop_bam/nucleate_ice -> PUMAS path is the cause.
+nccons = .true.
+nicons = .true.
