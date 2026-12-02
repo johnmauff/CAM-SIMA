@@ -48,6 +48,16 @@
   </compset>
 
   <compset>
+    <alias>F2000_C5</alias>
+    <lname>2000_CAM50_CLM60%SP_CICE%PRES_DOCN%DOM_MOSART_SGLC_SWAV</lname>
+  </compset>
+
+  <compset>
+    <alias>FHIST_C5</alias>
+    <lname>HIST_CAM50_CLM60%SP_CICE%PRES_DOCN%DOM_MOSART_SGLC_SWAV</lname>
+  </compset>
+
+  <compset>
     <alias>F1850_C4</alias>
     <lname>1850_CAM40_CLM60%SP_CICE%PRES_DOCN%DOM_MOSART_SGLC_SWAV</lname>
   </compset>
@@ -67,6 +77,11 @@
   <compset>
     <alias>QPC4</alias>
     <lname>2000_CAM40_SLND_SICE_DOCN%AQP3_SROF_SGLC_SWAV</lname>
+  </compset>
+
+  <compset>
+    <alias>QPC5</alias>
+    <lname>2000_CAM50_SLND_SICE_DOCN%AQP3_SROF_SGLC_SWAV</lname>
   </compset>
 
   <!-- CAM simpler model compsets -->

@@ -921,7 +921,7 @@ def generate_physics_suites(build_cache, preproc_defs, host_name,
                             package_caps=False, suite_dir="", jobs=1,
                             case_name="", xdsl_python="",
                             capture_case_values=None, rrtmgp_kernels="auto",
-                            capture_ranks=""):
+                            capture_ranks="", gpu_debug_sync=False):
 ###############################################################################
     """
     Generate the source for the configured physics suites,
@@ -966,12 +966,24 @@ def generate_physics_suites(build_cache, preproc_defs, host_name,
 
     <capture_ranks> (xdsl_ccpp capture only) is the --capture-ranks value,
     "" for rank 0 only; see _xdsl_capture_ranks.
+
+    <gpu_debug_sync> (xdsl_ccpp GPU builds only; the case's
+    XDSL_CCPP_GPU_DEBUG_SYNC) passes --gpu-debug-sync: an `update self`
+    after every scheme call that writes a device variable, so the host
+    copies stay current for debuggers. Recorded in the build cache, so
+    changing it regenerates the caps.
     """
     if package_caps and ccpp_generator != "xdsl_ccpp":
         raise CamAutoGenError("ERROR: CCPP_PACKAGE_CAPS=TRUE requires "
                               f"CCPP_GENERATOR=xdsl_ccpp (got '{ccpp_generator}')")
     # end if
     cache_generator = ccpp_generator + ("+package_caps" if package_caps else "")
+    # Debug syncs only exist in xdsl_ccpp GPU caps; elsewhere the flag is moot.
+    gpu_debug_sync = bool(gpu_debug_sync and gpu_flag
+                          and ccpp_generator == "xdsl_ccpp")
+    if gpu_debug_sync:
+        cache_generator += "+gpu_debug_sync"
+    # end if
     # Scheme I/O capture (xdsl_ccpp only, opt-in): part of the cached
     # generator, so a changed capture configuration regenerates the caps.
     capture_scheme, capture_driver_dir = "", ""
@@ -1297,7 +1309,11 @@ def generate_physics_suites(build_cache, preproc_defs, host_name,
                 # OpenACC directives for memory_space=device scheme args.
                 cmd += ["--directive", "acc"]
                 # cmd += ["--gpu-debug-prints"]  # per-op host/device diagnostic prints
-                # cmd += ["--gpu-debug-sync"]  # forces a device-vs-host sync after each write
+                if gpu_debug_sync:
+                    # XDSL_CCPP_GPU_DEBUG_SYNC: host copy updated after
+                    # every device write (debugging only).
+                    cmd += ["--gpu-debug-sync"]
+                # end if
             # end if
             result = subprocess.run(cmd, capture_output=True, text=True,
                                     check=False,

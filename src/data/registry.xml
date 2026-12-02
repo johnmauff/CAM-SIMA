@@ -1741,7 +1741,10 @@
               units="1" type="real" kind="kind_phys"
               allocatable="allocatable">
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
-      <initial_value>0.0_kind_phys</initial_value>
+      <!-- 1 (no scaling) as in CAM's micro_pumas_cam/nucleate_ice when no
+           scheme (CLUBB) provides QSATFAC; 0 would zero the saturation
+           mixing ratio seen by PUMAS and ice nucleation in cam5. -->
+      <initial_value>1.0_kind_phys</initial_value>
       <ic_file_input_names>pbuf_QSATFAC</ic_file_input_names>
     </variable>
     <variable local_name="aist"

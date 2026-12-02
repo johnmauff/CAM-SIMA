@@ -120,6 +120,15 @@
     <desc>xdsl_ccpp only, with XDSL_CCPP_CAPTURE_SCHEME: the MPI ranks whose scheme calls are captured, for the entries without their own ranks= field (e.g. 'rrtmgp_sw_rte ranks=7,12' in a scheme list file): comma-separated ranks and ranges (e.g. 7, 3,4 or 0-23), or 'all' (0 to NTASKS_ATM-1). Empty (default): rank 0 only. With any rank other than 0, each rank writes to its own subdirectory rank&lt;r&gt; of the capture data directory.</desc>
   </entry>
 
+  <entry id="XDSL_CCPP_GPU_DEBUG_SYNC">
+    <type>logical</type>
+    <valid_values>TRUE,FALSE</valid_values>
+    <default_value>FALSE</default_value>
+    <group>build_component_cam</group>
+    <file>env_build.xml</file>
+    <desc>xdsl_ccpp GPU builds only, for debugging: pass --gpu-debug-sync, so the caps copy every device variable a scheme writes back to the host right after the call (!$acc update self). The host then always holds current values, for gdb or dropsonde; it also hides bugs caused by host code reading stale host copies. Slow; never for production or performance runs. Changing it regenerates the caps.</desc>
+  </entry>
+
   <entry id="CCPP_PACKAGE_CAPS">
     <type>logical</type>
     <valid_values>TRUE,FALSE</valid_values>
@@ -144,9 +153,9 @@
     <default_value></default_value>
     <values match="last" modifier='additive'>
       <value compset="_CAM70">--physics-suites cam7</value>
+      <value compset="_CAM50">--physics-suites cam5</value>
       <value compset="_CAM40">--physics-suites cam4</value>
-<!--  <value compset="_CAM50">-phys cam5</value>
-      <value compset="_CAM60">-phys cam6</value> -->
+<!--  <value compset="_CAM60">-phys cam6</value> -->
 
 <!--  <value compset="_CAM.*_BGC%B">-co2_cycle</value> -->
 

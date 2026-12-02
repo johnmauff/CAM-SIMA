@@ -205,6 +205,9 @@ class ConfigCAM:
         # xdsl_ccpp only: the interpreter with xdsl_ccpp installed (empty:
         # $XDSL_CCPP_PYTHON, the build-directory cache, this interpreter).
         self.__xdsl_python = case.get_value("XDSL_CCPP_PYTHON") or ""
+        # xdsl_ccpp GPU builds only: sync every device write back to the host
+        # after each scheme call (debugging; None in older cases -> False).
+        self.__gpu_debug_sync = bool(case.get_value("XDSL_CCPP_GPU_DEBUG_SYNC"))
         # xdsl_ccpp scheme I/O capture: what to capture and where the test
         # drivers go. None (not "") in a case created before these
         # variables existed, which then falls back to the build cache.
@@ -954,7 +957,8 @@ class ConfigCAM:
                                           xdsl_python=self.__xdsl_python,
                                           capture_case_values=self.__capture_case_values,
                                           rrtmgp_kernels=self.__rrtmgp_kernels,
-                                          capture_ranks=self.__capture_ranks)
+                                          capture_ranks=self.__capture_ranks,
+                                          gpu_debug_sync=self.__gpu_debug_sync)
         phys_dirs, force_init, _, nml_fils, resolved_vars_source, scheme_names = retvals
 
         # Add namelist definition files to dictionary:
