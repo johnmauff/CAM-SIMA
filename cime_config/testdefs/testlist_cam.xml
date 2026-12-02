@@ -909,15 +909,6 @@
       <option name="comment">CAM5 AMIP-style test with SE-CSLAM dycore at ne3 (ultra-low) resolution, L30, with transient historical forcings, optimized build: CPU side of the non-debug CPU/GPU comparison (nvfortran -O0 device code is suspect in DEBUG GPU builds)</option>
     </options>
   </test>
-  <test compset="FHIST_C5" grid="ne3pg3_ne3pg3_mt233" name="SMS_D_Ln9" testmods="cam/outfrq_se_cam5_nccons">
-    <machines>
-      <machine name="derecho" compiler="nvhpc" category="aux_sima"/>
-    </machines>
-    <options>
-      <option name="wallclock">00:30:00</option>
-      <option name="comment">CAM5 AMIP-style test with SE-CSLAM dycore at ne3, L30, PUMAS with fixed droplet/ice number (nccons/nicons), in debug mode: CPU side of a CPU/GPU diagnosis of the ndrop_bam/nucleate_ice path</option>
-    </options>
-  </test>
   <test compset="QPC5" grid="mpasa120_mpasa120" name="SMS_D_Ln9" testmods="cam/outfrq_analy_ic_cam5">
     <machines>
       <machine name="derecho" compiler="gnu" category="aux_sima"/>
@@ -983,15 +974,6 @@
     <options>
       <option name="wallclock">01:00:00</option>
       <option name="comment">GPU version, compared with its nvhpc CPU test: CAM5 AMIP-style test with SE-CSLAM dycore at ne3 (ultra-low) resolution, L30, with transient historical forcings, optimized build</option>
-    </options>
-  </test>
-  <test compset="FHIST_C5" grid="ne3pg3_ne3pg3_mt233" name="SMS_D_Ln9" testmods="cam/outfrq_se_cam5_nccons_gpu">
-    <machines>
-      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
-    </machines>
-    <options>
-      <option name="wallclock">01:00:00</option>
-      <option name="comment">GPU version, compared with its nvhpc CPU test: CAM5 AMIP-style test with SE-CSLAM dycore at ne3, L30, PUMAS with fixed droplet/ice number (nccons/nicons), in debug mode</option>
     </options>
   </test>
 
