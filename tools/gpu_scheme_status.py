@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Write a table of which cam4/cam5/cam7 physics schemes run on the GPU,
+"""Write a table of which cam4/cam5/cam7/convection_permitting physics schemes
+run on the GPU,
 verified bit-for-bit (GPU_SCHEME_STATUS.md at the repository root).
 
-One row per scheme in src/physics/ncar_ccpp/suites/suite_cam{4,5,7}.xml, one
-column per configuration:
+One row per scheme in src/physics/ncar_ccpp/suites/suite_<config>.xml for each
+configuration in CONFIGS, one column per configuration:
   🧪  (before the mark, with --capture-root) a unit test is available: a
       capture replay driver was built for the scheme
       (<capture root>/capture_*/build*/test_<scheme>, from
@@ -62,13 +63,16 @@ import glob
 import os
 import re
 import subprocess
+import textwrap
 import sys
 import xml.etree.ElementTree as ET
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PHYSICS = os.path.join(REPO, "src", "physics", "ncar_ccpp")
 DEPENDS = os.path.join(REPO, "ccs_config", "machines", "Depends.nvhpc")
-CONFIGS = ("cam4", "cam5", "cam7")
+CONFIGS = ("cam4", "cam5", "cam7", "convection_permitting")
+# Column headings (the suite name where none is given)
+LABELS = {"convection_permitting": "conv. permitting"}
 OK, NO, TEST, OPTIMIZED, SCALAR = "✅", "❌", "🧪", "😀", "➖"
 PER_STEP = ("timestep_init", "run", "timestep_final")
 INTRINSIC = {"real", "integer", "logical", "character", "complex"}
@@ -367,10 +371,24 @@ def main():
             f"`{s}`" for s in sorted(args.verified_scheme))
     callee_note = ", ".join(f"`{s}`" for s in sorted(callee_gpu))
 
+    intro = textwrap.fill(f"""Generated {datetime.date.today().isoformat()} by `tools/gpu_scheme_status.py`
+(CAM-SIMA `{git_head(REPO)}`, atmospheric_physics `{git_head(PHYSICS)}`) from GPU
+tests that passed bit-for-bit against their CPU baselines:
+{evidence} ({len(cases)} cases). A scheme is {OK} when its own routines carry OpenACC
+directives (or, for {callee_note}, the package it calls runs on the GPU), its
+object is compiled with OpenACC (`ccs_config/machines/Depends.nvhpc`), and it
+runs in one of those tests. Verification is per scheme, so a scheme verified in
+one suite is {OK} in every configuration that uses it; cam5, cam7 and
+convection_permitting marks can come from the cam4 and FPHYStest runs
+(convection_permitting has not run on the GPU: TEMPO does not compile with
+nvhpc yet).""".replace("\n", " "), width=79)
+    suite_list = ", ".join(CONFIGS[:-1]) + " and " + CONFIGS[-1]
+    headings = " | ".join(LABELS.get(c, c) for c in CONFIGS)
+    aligns = "|".join([":---:"] * len(CONFIGS))
     text = f"""# GPU status of the CAM physics schemes
 
-Which schemes in the cam4, cam5 and cam7 suites
-(`src/physics/ncar_ccpp/suites/suite_cam{{4,5,7}}.xml`) run on the GPU and are
+Which schemes in the {suite_list} suites
+(`src/physics/ncar_ccpp/suites/suite_<suite>.xml`) run on the GPU and are
 confirmed bit-for-bit against the nvhpc CPU build.
 
 {f"- {TEST} a unit test is available (a built capture replay of the scheme)" + chr(10) if tested_units else ""}- {OK} GPU-enabled and verified bit-for-bit on the GPU
@@ -380,18 +398,10 @@ confirmed bit-for-bit against the nvhpc CPU build.
 - blank: the scheme is not in that configuration's suite
 - {OPTIMIZED} optimized on the CPU and the GPU
 
-Generated {datetime.date.today().isoformat()} by `tools/gpu_scheme_status.py`
-(CAM-SIMA `{git_head(REPO)}`, atmospheric_physics `{git_head(PHYSICS)}`) from GPU
-tests that passed bit-for-bit against their CPU baselines: {evidence}
-({len(cases)} cases). A scheme is {OK} when its own routines carry OpenACC
-directives (or, for {callee_note}, the package it calls runs on the GPU), its
-object is compiled with OpenACC (`ccs_config/machines/Depends.nvhpc`), and it
-runs in one of those tests. Verification is per scheme, so a scheme verified in
-one suite is {OK} in every configuration that uses it; cam5 and cam7 marks can
-come from the cam4 and FPHYStest runs.
+{intro}
 
-| Scheme | cam4 | cam5 | cam7 |
-|---|:---:|:---:|:---:|
+| Scheme | {headings} |
+|---|{aligns}|
 """ + table + f"""
 
 ¹ No OpenACC in the CCPP wrapper itself; the package it calls runs on the GPU

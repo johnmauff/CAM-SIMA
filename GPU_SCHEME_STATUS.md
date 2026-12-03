@@ -12,20 +12,20 @@ confirmed bit-for-bit against the nvhpc CPU build.
 - blank: the scheme is not in that configuration's suite
 - 😀 optimized on the CPU and the GPU
 
-Generated 2026-12-03 by `tools/gpu_scheme_status.py`
-(CAM-SIMA `2b1cb4f`, atmospheric_physics `b330bf2`) from GPU
-tests that passed bit-for-bit against their CPU baselines: xdsl180gpu; also verified elsewhere: `rrtmgp_inputs`, `zm_conv_cloud_top`
-(42 cases). A scheme is ✅ when its own routines carry OpenACC
-directives (or, for `micro_pumas_ccpp`, the package it calls runs on the GPU), its
-object is compiled with OpenACC (`ccs_config/machines/Depends.nvhpc`), and it
-runs in one of those tests. Verification is per scheme, so a scheme verified in
-one suite is ✅ in every configuration that uses it; cam5, cam7 and
-convection_permitting marks can come from the cam4 and FPHYStest runs
-(convection_permitting has not run on the GPU: TEMPO does not compile with
-nvhpc yet).
+Generated 2026-12-03 by `tools/gpu_scheme_status.py` (CAM-SIMA `f2e981e`,
+atmospheric_physics `b330bf2`) from GPU tests that passed bit-for-bit against
+their CPU baselines: xdsl180gpu; also verified elsewhere: `rrtmgp_inputs`,
+`zm_conv_cloud_top` (42 cases). A scheme is ✅ when its own routines carry
+OpenACC directives (or, for `micro_pumas_ccpp`, the package it calls runs on
+the GPU), its object is compiled with OpenACC
+(`ccs_config/machines/Depends.nvhpc`), and it runs in one of those tests.
+Verification is per scheme, so a scheme verified in one suite is ✅ in every
+configuration that uses it; cam5, cam7 and convection_permitting marks can come
+from the cam4 and FPHYStest runs (convection_permitting has not run on the GPU:
+TEMPO does not compile with nvhpc yet).
 
 | Scheme | cam4 | cam5 | cam7 | conv. permitting |
-|---|:---:|:---:|:---:|:---:||
+|---|:---:|:---:|:---:|:---:|
 | **Physics schemes** (✅ / schemes, ➖ not counted) | **104/106** | **96/110** | **73/87** | **45/86** |
 | `aerosol_optics` |  |  | ❌ | ❌ |
 | `apply_constituent_tendencies` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
