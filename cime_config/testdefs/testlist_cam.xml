@@ -909,6 +909,26 @@
       <option name="comment">CAM5 AMIP-style test with SE-CSLAM dycore at ne3 (ultra-low) resolution, L30, with transient historical forcings, optimized build: CPU side of the non-debug CPU/GPU comparison (nvfortran -O0 device code is suspect in DEBUG GPU builds)</option>
     </options>
   </test>
+  <test compset="QPC5" grid="mpasa120_mpasa120" name="SMS_Ln9" testmods="cam/outfrq_analy_ic_cam5">
+    <machines>
+      <machine name="derecho" compiler="gnu" category="aux_sima"/>
+      <machine name="derecho" compiler="intel" category="aux_sima"/>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:30:00</option>
+      <option name="comment">Aquaplanet CAM5 (CAM-SIMA cam5 suite, fixed droplet/ice number) test with MPAS dycore at 120 km, analytic ICs, L32, optimized build</option>
+    </options>
+  </test>
+  <test compset="QPC5" grid="mpasa120_mpasa120" name="SMS_Ln9" testmods="cam/outfrq_analy_ic_cam5_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:30:00</option>
+      <option name="comment">GPU version, compared with its nvhpc CPU test: Aquaplanet CAM5 test with MPAS dycore at 120 km, analytic ICs, L32, optimized build</option>
+    </options>
+  </test>
   <test compset="QPC5" grid="mpasa120_mpasa120" name="SMS_D_Ln9" testmods="cam/outfrq_analy_ic_cam5">
     <machines>
       <machine name="derecho" compiler="gnu" category="aux_sima"/>
@@ -927,6 +947,24 @@
     <options>
       <option name="wallclock">01:00:00</option>
       <option name="comment">GPU version, compared with its nvhpc CPU test: Aquaplanet CAM5 test with MPAS dycore at 120 km, analytic ICs, L32, in debug mode</option>
+    </options>
+  </test>
+  <test compset="QPC5" grid="mpasa120_mpasa120" name="SMS_D_Ln9" testmods="cam/outfrq_analy_ic_cam5_l58">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:45:00</option>
+      <option name="comment">Aquaplanet CAM5 test with MPAS dycore at 120 km, analytic ICs, L58 (the MPAS aquaplanet default), in debug mode, on the GPU tests' 24-rank layout: CPU side of its GPU test (58-level answers depend on the decomposition)</option>
+    </options>
+  </test>
+  <test compset="QPC5" grid="mpasa120_mpasa120" name="SMS_D_Ln9" testmods="cam/outfrq_analy_ic_cam5_l58_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">01:00:00</option>
+      <option name="comment">GPU version, compared with its nvhpc CPU test: Aquaplanet CAM5 test with MPAS dycore at 120 km, analytic ICs, L58, in debug mode</option>
     </options>
   </test>
   <test compset="QPC5" grid="ne3pg3_ne3pg3_mt233" name="SMS_D_Ln9" testmods="cam/outfrq_se_cam5">
@@ -1002,10 +1040,20 @@
     <machines>
       <machine name="derecho" compiler="intel" category="aux_sima"/>
       <machine name="derecho" compiler="gnu" category="aux_sima"/>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima"/>
     </machines>
     <options>
       <option name="wallclock">00:10:00</option>
       <option name="comment">Aquaplanet MPASCP test with MPAS dycore at 480 km resolution</option>
+    </options>
+  </test>
+  <test compset="QP_MPASCP" grid="mpasa480_mpasa480" name="SMS_Ln9" testmods="cam/outfrq_analy_ic_mpascp_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:30:00</option>
+      <option name="comment">GPU version, compared with its nvhpc CPU test (24 ranks): Aquaplanet MPASCP test with MPAS dycore at 480 km resolution</option>
     </options>
   </test>
 
@@ -1013,10 +1061,29 @@
     <machines>
       <machine name="derecho" compiler="intel" category="aux_sima"/>
       <machine name="derecho" compiler="gnu" category="aux_sima"/>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima"/>
     </machines>
     <options>
       <option name="wallclock">00:10:00</option>
       <option name="comment">Aquaplanet MPASCP test with MPAS dycore at 480 km resolution in debug mode</option>
+    </options>
+  </test>
+  <test compset="QP_MPASCP" grid="mpasa480_mpasa480" name="SMS_D_Ln9" testmods="cam/outfrq_analy_ic_mpascp_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:30:00</option>
+      <option name="comment">GPU version, compared with its nvhpc CPU test (24 ranks): Aquaplanet MPASCP test with MPAS dycore at 480 km resolution in debug mode</option>
+    </options>
+  </test>
+  <test compset="QP_MPASCP" grid="mpasa480_mpasa480" name="SMS_Ln9" testmods="cam/outfrq_analy_ic_mpascp_128">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="sima_cross_compiler"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:10:00</option>
+      <option name="comment">nvhpc on 128 ranks (gnu/intel layout), for cross-compiler comparison with the gnu/intel aux_sima tests: Aquaplanet MPASCP test with MPAS dycore at 480 km resolution</option>
     </options>
   </test>
 

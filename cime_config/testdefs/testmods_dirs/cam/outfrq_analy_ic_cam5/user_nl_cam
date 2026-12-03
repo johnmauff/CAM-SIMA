@@ -7,6 +7,10 @@
 ! set analytic ICs
 analytic_ic_type=held_suarez_1994
 
+! pin 32 levels (mpasa120 L32 coords file): since sima0_25_004 the MPAS
+! aquaplanet default is pver=58 with the QPC7 L58 IC file as coordinates
+pver = 32
+
 ! setup history output
 hist_output_frequency;h1: 1*nsteps
 hist_write_nstep0;h1: .true.

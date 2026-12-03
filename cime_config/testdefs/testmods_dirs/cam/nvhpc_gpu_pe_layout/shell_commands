@@ -1,0 +1,12 @@
+# Include-only: with nvhpc, run a CPU test on the PE layout of the GPU tests
+# (24 MPI ranks on one node), so that the zero-tolerance comparison of a GPU
+# test with its nvhpc CPU baseline compares CPU and GPU only, not also two
+# decompositions. Needed while 58-level MPAS answers depend on the
+# decomposition (xdsl-ccpp BACKLOG mpas-l58-decomposition-dependence).
+# gnu/intel keep the default layout.
+if [ "$(./xmlquery --value COMPILER)" = "nvhpc" ]; then
+  ./xmlchange NTASKS=24,NTHRDS=1,ROOTPE=0
+  # CIME requests NTASKS/MAX_TASKS_PER_NODE of a node's memory: 24 of 128
+  # tasks got 44 GB, which OOM-killed MPAS120 debug; 24 of 24 = the whole node.
+  ./xmlchange MAX_TASKS_PER_NODE=24,MAX_MPITASKS_PER_NODE=24
+fi

@@ -1,0 +1,5 @@
+./xmlchange --append CAM_CONFIG_OPTS="--analytic-ic"
+# Same as outfrq_analy_ic_mpascp, but without nvhpc_gpu_pe_layout: 128 MPI ranks on
+# one node on every compiler, so an nvhpc run can be compared with gnu/intel
+# (128 ranks) on the same decomposition. Not in aux_sima; used by /cam-sima-test.
+./xmlchange NTASKS=128,NTHRDS=1,ROOTPE=0
