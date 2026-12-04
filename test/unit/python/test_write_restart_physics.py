@@ -64,6 +64,7 @@ from ccpp_capgen import capgen
 from framework_env import CCPPFrameworkEnv
 from generate_registry_data import gen_registry
 from write_restart_physics import write_restart_physics
+from resolved_var_capgen import Capgenv1ResolvedVars
 from parse_source import CCPPError
 # pylint: enable=wrong-import-position
 
@@ -177,7 +178,8 @@ class WriteInitTest(unittest.TestCase):
         cap_database = capgen(run_env, return_db=True)
 
         # Generate physics restart file:
-        retmsg = write_restart_physics(cap_database, {}, restart_vars, _TMP_DIR,
+        resolved_vars = Capgenv1ResolvedVars(cap_database)
+        retmsg = write_restart_physics(resolved_vars, {}, restart_vars, _TMP_DIR,
                                              3, logger,
                                              phys_restart_filename=rest_name)
 
@@ -248,7 +250,8 @@ class WriteInitTest(unittest.TestCase):
         cap_database = capgen(run_env, return_db=True)
 
         # Generate physics restart file:
-        retmsg = write_restart_physics(cap_database, constituents, restart_vars, _TMP_DIR,
+        resolved_vars = Capgenv1ResolvedVars(cap_database)
+        retmsg = write_restart_physics(resolved_vars, constituents, restart_vars, _TMP_DIR,
                                              3, logger,
                                              phys_restart_filename=rest_name)
 
@@ -356,7 +359,8 @@ class WriteInitTest(unittest.TestCase):
         cap_database = capgen(run_env, return_db=True)
 
         # Generate physics restart file:
-        retmsg = write_restart_physics(cap_database, constituents, restart_vars, _TMP_DIR,
+        resolved_vars = Capgenv1ResolvedVars(cap_database)
+        retmsg = write_restart_physics(resolved_vars, constituents, restart_vars, _TMP_DIR,
                                              3, logger,
                                              phys_restart_filename=rest_name)
 
@@ -428,7 +432,8 @@ class WriteInitTest(unittest.TestCase):
         cap_database = capgen(run_env, return_db=True)
 
         # Generate physics restart file:
-        retmsg = write_restart_physics(cap_database, constituents, restart_vars, _TMP_DIR,
+        resolved_vars = Capgenv1ResolvedVars(cap_database)
+        retmsg = write_restart_physics(resolved_vars, constituents, restart_vars, _TMP_DIR,
                                              3, logger,
                                              phys_restart_filename=rest_name)
 
@@ -501,7 +506,8 @@ class WriteInitTest(unittest.TestCase):
         cap_database = capgen(run_env, return_db=True)
 
         # Generate physics restart file:
-        retmsg = write_restart_physics(cap_database, constituents, restart_vars, _TMP_DIR,
+        resolved_vars = Capgenv1ResolvedVars(cap_database)
+        retmsg = write_restart_physics(resolved_vars, constituents, restart_vars, _TMP_DIR,
                                              3, logger,
                                              phys_restart_filename=rest_name)
 

@@ -46,6 +46,10 @@ module physics_types_ddt
 !! public interfaces
   public :: allocate_physics_types_ddt_fields
   public :: physics_types_ddt_tstep_init
+  public :: physics_types_ddt_update_device
+  public :: physics_types_ddt_update_host
+  public :: physics_types_ddt_phys_state_update_device
+  public :: physics_types_ddt_phys_state_update_host
 
 contains
 
@@ -124,5 +128,17 @@ contains
     character(len=*), parameter :: subname = "physics_types_ddt_tstep_init"
 
   end subroutine physics_types_ddt_tstep_init
+  subroutine physics_types_ddt_update_device()
+    !$acc update device(phys_state%longitude) if_present
+  end subroutine physics_types_ddt_update_device
+  subroutine physics_types_ddt_update_host()
+    !$acc update self(phys_state%longitude) if_present
+  end subroutine physics_types_ddt_update_host
+  subroutine physics_types_ddt_phys_state_update_device()
+    !$acc update device(phys_state%longitude) if_present
+  end subroutine physics_types_ddt_phys_state_update_device
+  subroutine physics_types_ddt_phys_state_update_host()
+    !$acc update self(phys_state%longitude) if_present
+  end subroutine physics_types_ddt_phys_state_update_host
 
 end module physics_types_ddt

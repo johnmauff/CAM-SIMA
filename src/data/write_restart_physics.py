@@ -7,8 +7,15 @@ information and writing (restart_physics.F90).
 # Python library import statements:
 import os.path
 
-# CCPP Framework import statements
-from fortran_tools import FortranWriter
+# Generator helpers (cam_gen_tools, in <CAMROOT>/cime_config)
+import sys
+_CIME_CONFIG = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__)))), "cime_config")
+if _CIME_CONFIG not in sys.path:
+    sys.path.append(_CIME_CONFIG)
+# end if
+# pylint: disable=wrong-import-position
+from cam_gen_tools import FortranWriter
 from write_init_files import gather_ccpp_req_vars, write_use_statements
 from write_init_files import _LINE_FILL_LEN, _MAX_LINE_LEN
 
@@ -16,12 +23,13 @@ from write_init_files import _LINE_FILL_LEN, _MAX_LINE_LEN
 #Main function
 ##############
 
-def write_restart_physics(cap_database, registry_constituents, restart_vars,
+def write_restart_physics(resolved_vars, registry_constituents, restart_vars,
                      outdir, indent, logger, phys_restart_filename=None):
 
     """
-    Create restart_physics.F90 using a database created
-       by the CCPP Framework generator (capgen).
+    Create restart_physics.F90 from <resolved_vars>, a backend-neutral
+       ResolvedVar adapter (resolved_var.py) over the CCPP generator's
+       output (capgen or xdsl_ccpp).
     """
 
     #Initialize return message:
@@ -29,7 +37,7 @@ def write_restart_physics(cap_database, registry_constituents, restart_vars,
 
     # Gather all the host model variables that are required by
     #    any of the compiled CCPP physics suites.
-    in_vars, out_vars, _ = gather_ccpp_req_vars(cap_database)
+    in_vars, out_vars, _ = gather_ccpp_req_vars(resolved_vars)
 
     # -----------------------------------------
     # Generate "restart_physics.F90" file:
@@ -70,8 +78,7 @@ def write_restart_physics(cap_database, registry_constituents, restart_vars,
 
         all_req_vars = in_vars + out_vars
         # Grab the required variables that are also restart variables
-        host_dict = cap_database.host_model_dict()
-        required_restart_vars, constituent_dimmed_vars, used_vars = gather_required_restart_variables(all_req_vars, restart_vars, host_dict)
+        required_restart_vars, constituent_dimmed_vars, used_vars = gather_required_restart_variables(all_req_vars, restart_vars)
 
         outfile.blank_line()
         outfile.comment("Private module data", 0)
@@ -90,7 +97,7 @@ def write_restart_physics(cap_database, registry_constituents, restart_vars,
 
         # Write the restart init subroutine
         outfile.blank_line()
-        dim_use_stmts, dimensions_dict = write_init_restart_physics(outfile, required_restart_vars, constituent_dimmed_vars, host_dict)
+        dim_use_stmts, dimensions_dict = write_init_restart_physics(outfile, required_restart_vars, constituent_dimmed_vars, resolved_vars)
 
         # Write the restart write subroutine
         outfile.blank_line()
@@ -104,7 +111,7 @@ def write_restart_physics(cap_database, registry_constituents, restart_vars,
 
     return retmsg
 
-def write_init_restart_physics(outfile, required_vars, constituent_dimmed_vars, host_dict):
+def write_init_restart_physics(outfile, required_vars, constituent_dimmed_vars, resolved_vars):
     """
     Write the init routine for the physics restart variables. This
     routine initializes the physics fields on the restart (cam.r) file
@@ -124,31 +131,31 @@ def write_init_restart_physics(outfile, required_vars, constituent_dimmed_vars, 
     # Find all unique dimensions
     for _, value in required_vars.items():
         for dimension in value['dims']:
-            dim_name = dimension.split(':')[1]
+            dim_name = dimension.split(':')[-1]
             if dim_name not in dimensions_dict and dim_name not in excluded_dims:
-                var = host_dict.find_variable(dim_name)
-                dimensions_dict[dim_name] = {'local_name': var.get_prop_value('local_name'), 'index': -1, 'size':'', 'import': var.get_prop_value('local_name')}
+                var = resolved_vars.resolve_by_standard_name(dim_name)
+                dimensions_dict[dim_name] = {'local_name': var.local_name, 'index': -1, 'size':'', 'import': var.local_name}
                 num_dimensions = num_dimensions + 1
                 # Add dimension to use statement dictionary
-                if var.source.name not in dim_use_stmt_dict:
-                    dim_use_stmt_dict[var.source.name] = set()
+                if var.host_module not in dim_use_stmt_dict:
+                    dim_use_stmt_dict[var.host_module] = set()
                 # end if
-                dim_use_stmt_dict[var.source.name].add(var.get_prop_value('local_name'))
+                dim_use_stmt_dict[var.host_module].add(var.local_name)
             # end if
         # end for
     # end for
     for _, value in constituent_dimmed_vars.items():
         for dimension in value['dims']:
-            dim_name = dimension.split(':')[1]
+            dim_name = dimension.split(':')[-1]
             if dim_name not in dimensions_dict and dim_name not in excluded_dims and dim_name != 'number_of_ccpp_constituents':
-                var = host_dict.find_variable(dim_name)
-                dimensions_dict[dim_name] = {'local_name': var.get_prop_value('local_name'), 'index': -1, 'size':'', 'import': var.get_prop_value('local_name')}
+                var = resolved_vars.resolve_by_standard_name(dim_name)
+                dimensions_dict[dim_name] = {'local_name': var.local_name, 'index': -1, 'size':'', 'import': var.local_name}
                 num_dimensions = num_dimensions + 1
                 # Add dimension to use statement dictionary
-                if var.source.name not in dim_use_stmt_dict:
-                    dim_use_stmt_dict[var.source.name] = set()
+                if var.host_module not in dim_use_stmt_dict:
+                    dim_use_stmt_dict[var.host_module] = set()
                 # end if
-                dim_use_stmt_dict[var.source.name].add(var.get_prop_value('local_name'))
+                dim_use_stmt_dict[var.host_module].add(var.local_name)
             # end if
         # end for
     # end for
@@ -206,7 +213,7 @@ def write_init_restart_physics(outfile, required_vars, constituent_dimmed_vars, 
     for key, value in required_vars.items():
         hdimids = []
         for dimension in value['dims']:
-            dimname = dimension.split(':')[1]
+            dimname = dimension.split(':')[-1]
             if dimensions_dict[dimname]['index'] < 0:
                 outfile.comment(f"Define potentially new dimension '{dimname}'", 2)
                 if dimname == 'vertical_interface_dimension':
@@ -241,7 +248,7 @@ def write_init_restart_physics(outfile, required_vars, constituent_dimmed_vars, 
         for key, value in constituent_dimmed_vars.items():
             hdimids = []
             for dimension in value['dims']:
-                dimname = dimension.split(':')[1]
+                dimname = dimension.split(':')[-1]
                 if dimname != 'number_of_ccpp_constituents':
                     if dimensions_dict[dimname]['index'] < 0:
                         outfile.comment(f"Define potentially new dimension '{dimname}'", 2)
@@ -373,7 +380,7 @@ def write_write_restart_physics(outfile, required_vars, constituent_dimmed_vars,
         elif len(value["dims"]) > 1:
             dimstr = '['
             for index, dim in enumerate(value["dims"]):
-                dimstr = f"{dimstr}dims({dimensions_dict[dim.split(':')[1]]['index']}),"
+                dimstr = f"{dimstr}dims({dimensions_dict[dim.split(':')[-1]]['index']}),"
                 if 'horizontal_dimension' in dim:
                     outfile.write("field_shape(1) = num_global_phys_cols", 2)
                 else:
@@ -433,7 +440,7 @@ def write_read_restart_physics(outfile):
 #################
 
 ##############################################################################
-def gather_required_restart_variables(all_req_vars, restart_vars, host_dict):
+def gather_required_restart_variables(all_req_vars, restart_vars):
     """
     Return dictionaries of the required variables with 'restart="true"' in the registry.
     One dictionary for non-constituent variables, and another for required
@@ -446,14 +453,16 @@ def gather_required_restart_variables(all_req_vars, restart_vars, host_dict):
     used_vars = set()
 
     for required_var in all_req_vars:
-        stdname = required_var.get_prop_value('standard_name')
+        stdname = required_var.standard_name
         if stdname in restart_vars:
-            local_name = required_var.call_string(host_dict)
-            used_var = required_var.var.get_prop_value('local_name')
+            local_name = required_var.call_expr
+            used_var = required_var.import_name
             diagnostic_name = restart_vars[stdname]
             used_vars.add(used_var)
-            dimensions = required_var.get_dimensions()
-            if 'ccpp_constant_one:number_of_ccpp_constituents' in dimensions:
+            dimensions = list(required_var.dimensions)
+            # capgen reports 'ccpp_constant_one:<dim>', xdsl_ccpp '<dim>'
+            if any(dim.split(':')[-1] == 'number_of_ccpp_constituents'
+                   for dim in dimensions):
                 required_constituent_dimensioned_vars[local_name] = {'diag_name': diagnostic_name, 'dims': dimensions}
             else:
                 required_restart_vars[local_name] = {'diag_name': diagnostic_name, 'dims': dimensions}

@@ -39,11 +39,48 @@ if not os.path.exists(_SAMPLE_FILES_DIR):
 sys.path.append(__REGISTRY_DIR)
 
 # pylint: disable=wrong-import-position
-from generate_registry_data import gen_registry
-from generate_registry_data import metadata_file_to_files, TypeRegistry
-from framework_env import CCPPFrameworkEnv
-from parse_source import CCPPError
+from generate_registry_data import gen_registry as _gen_registry
+from generate_registry_data import metadata_file_to_files as _metadata_file_to_files
+from generate_registry_data import TypeRegistry
+from cam_gen_tools import CCPPError
 # pylint: enable=wrong-import-position
+
+try:
+    import xdsl_ccpp  # pylint: disable=unused-import
+    _HAVE_XDSL_CCPP = True
+except ImportError:
+    _HAVE_XDSL_CCPP = False
+# end try
+
+# The host metadata reader the tests use ('capgen': ccpp_framework's,
+# 'xdsl_ccpp': xdsl_ccpp's); RegistryTestXdslCcpp switches it.
+_CCPP_GENERATOR = "capgen"
+
+def gen_registry(*args, **kwargs):
+    """gen_registry with the metadata reader of the running test class"""
+    return _gen_registry(*args, ccpp_generator=_CCPP_GENERATOR, **kwargs)
+
+def metadata_file_to_files(*args, **kwargs):
+    """metadata_file_to_files with the metadata reader of the running test class"""
+    return _metadata_file_to_files(*args, ccpp_generator=_CCPP_GENERATOR, **kwargs)
+
+# Capgen can't read CAM-SIMA's host metadata on this branch: ccpp_framework
+# rejects the `memory_space = device` marks that keep physics state on the GPU
+# (e.g. physics_grid.meta). Tests that read those files run with the xdsl_ccpp
+# reader only, until the marks can move out of the metadata (user, 2026-11-28).
+_CAPGEN_NO_MEMORY_SPACE = ("capgen can't read CAM-SIMA host metadata with "
+                           "memory_space marks (runs with xdsl_ccpp only)")
+
+def skip_with_capgen(test):
+    """Skip <test> unless the running test class reads with xdsl_ccpp"""
+    def wrapper(self, *args, **kwargs):
+        if _CCPP_GENERATOR == "capgen":
+            self.skipTest(_CAPGEN_NO_MEMORY_SPACE)
+        # end if
+        return test(self, *args, **kwargs)
+    wrapper.__name__ = test.__name__
+    wrapper.__doc__ = test.__doc__
+    return wrapper
 
 ###############################################################################
 def remove_files(file_list):
@@ -80,7 +117,7 @@ class RegistryTest(unittest.TestCase):
 
         remove_files(glob.iglob(os.path.join(_TMP_DIR, '*.*')))
         remove_files(glob.iglob(os.path.join(_SRC_MOD_DIR, '*.*')))
-        super(cls, RegistryTest).setUpClass()
+        super().setUpClass()
 
     def test_good_simple_registry(self):
         """Test that a good registry with only variables validates.
@@ -423,6 +460,7 @@ class RegistryTest(unittest.TestCase):
         amsg = f"Expected 16 metadata variables, found {num_vars}"
         self.assertEqual(num_vars, 16, msg=amsg)
 
+    @skip_with_capgen
     def test_good_complete_registry(self):
         """
         Test that a good registry with variables, meta-data files,
@@ -1239,6 +1277,7 @@ class RegistryTest(unittest.TestCase):
         self.assertFalse(os.path.exists(out_meta))
         self.assertFalse(os.path.exists(out_source))
 
+    @skip_with_capgen
     def test_missing_use_statement(self):
         """Test a registry with a missing use statement needed for initialization.
         Check that it raises an exception and does not generate any
@@ -1291,13 +1330,11 @@ class RegistryTest(unittest.TestCase):
         # Setup test
         infilename = os.path.join(_SAMPLE_FILES_DIR,
                                   "phys_types_dup_section.meta")
-        # Create fake CCPPFrameworkEnv object to contain the logger
-        run_env = CCPPFrameworkEnv(logging.getLogger("badmf"), host_files='',
-                                   scheme_files='', suites='')
+        logger = logging.getLogger("badmf")
 
         # Run test
         with self.assertRaises(ValueError) as verr:
-            metadata_file_to_files(infilename, TypeRegistry(), 'eul', run_env)
+            metadata_file_to_files(infilename, TypeRegistry(), 'eul', logger)
         # Check exception message
         emsg = "module, 'physics_types_simple', table already contains "
         emsg += f"'physics_types_simple', at {infilename}:36"
@@ -1310,16 +1347,55 @@ class RegistryTest(unittest.TestCase):
         table_name = "phys_types_no_table.meta"
         infilename = os.path.join(_SAMPLE_FILES_DIR, table_name)
 
-        # Create fake CCPPFrameworkEnv object to contain the logger
-        run_env = CCPPFrameworkEnv(logging.getLogger("badmf"), host_files='',
-                                   scheme_files='', suites='')
+        logger = logging.getLogger("badmf")
 
         # Run test
         with self.assertRaises(ValueError) as verr:
-            metadata_file_to_files(infilename, TypeRegistry(), 'eul', run_env)
+            metadata_file_to_files(infilename, TypeRegistry(), 'eul', logger)
         # Check exception message
         emsg = "Missing metadata section ([ccpp-arg-table]) for physics_types_simple"
         self.assertEqual(emsg, str(verr.exception).split('\n', maxsplit=1)[0])
+
+@unittest.skipUnless(_HAVE_XDSL_CCPP, "xdsl_ccpp is not installed")
+class RegistryTestXdslCcpp(RegistryTest):
+    """Every RegistryTest test, with the host metadata files read by
+    xdsl_ccpp (an xdsl_ccpp build's reader): the generated files must be the
+    same. Only the error messages for malformed metadata files differ."""
+
+    def setUp(self):
+        global _CCPP_GENERATOR # pylint: disable=global-statement
+        _CCPP_GENERATOR = "xdsl_ccpp"
+        super().setUp()
+
+    def tearDown(self):
+        global _CCPP_GENERATOR # pylint: disable=global-statement
+        _CCPP_GENERATOR = "capgen"
+        super().tearDown()
+
+    def test_bad_metadata_file_dup_section(self):
+        """Test response to bad metadata file with a duplicate section.
+        Check that the correct error is raised."""
+        infilename = os.path.join(_SAMPLE_FILES_DIR,
+                                  "phys_types_dup_section.meta")
+        logger = logging.getLogger("badmf")
+        with self.assertRaises(ValueError) as verr:
+            metadata_file_to_files(infilename, TypeRegistry(), 'eul', logger)
+        # end with
+        emsg = (f"{infilename}:26: table 'physics_types_simple' already has a "
+                "[ccpp-arg-table] 'physics_types_simple' (at line 4)")
+        self.assertEqual(emsg, str(verr.exception))
+
+    def test_bad_metadata_file_no_table(self):
+        """Test response to bad metadata file with no table.
+        Check that the correct error is raised."""
+        infilename = os.path.join(_SAMPLE_FILES_DIR, "phys_types_no_table.meta")
+        logger = logging.getLogger("badmf")
+        with self.assertRaises(ValueError) as verr:
+            metadata_file_to_files(infilename, TypeRegistry(), 'eul', logger)
+        # end with
+        emsg = (f"{infilename}:1: table 'physics_types_simple' has no "
+                "[ccpp-arg-table]")
+        self.assertEqual(emsg, str(verr.exception))
 
 if __name__ == '__main__':
     unittest.main()

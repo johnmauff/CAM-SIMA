@@ -17,24 +17,22 @@ import sys
 import logging
 import math
 
-# Find and include the ccpp-framework scripts directory
-# Assume we are in <CAMROOT>/cime_config and SPIN is in <CAMROOT>/ccpp_framework
+# Generator helpers (cam_gen_tools) live beside this file in <CAMROOT>/cime_config
 _CURRDIR = os.path.abspath(os.path.dirname(__file__))
 _CAMROOT = os.path.abspath(os.path.join(_CURRDIR, os.pardir))
-_SPINSCRIPTS = os.path.join(_CAMROOT, "ccpp_framework", 'scripts')
 _XML_SCHEMAS = os.path.join(_CAMROOT, "cime", "CIME", "data", "config",
                             "xml_schemas")
 _PG_SCHEMAS = os.path.join(_CAMROOT, "cime", "CIME", "ParamGen",
                            "xml_schema")
-if _SPINSCRIPTS not in sys.path:
-    sys.path.append(_SPINSCRIPTS)
+if _CURRDIR not in sys.path:
+    sys.path.append(_CURRDIR)
 # end if
 
-# CCPP framework imports
+# Generator helper imports
 # pylint: disable=wrong-import-position
-from parse_tools import validate_xml_file, read_xml_file
-from parse_tools import init_log, CCPPError, ParseInternalError
-from fortran_tools import FortranWriter
+from cam_gen_tools import validate_xml_file, read_xml_file
+from cam_gen_tools import init_log, CCPPError, ParseInternalError
+from cam_gen_tools import FortranWriter
 # pylint: enable=wrong-import-position
 
 #Names for possible auto-generated loop variables:

@@ -4,7 +4,15 @@ ncdata_check = '/glade/campaign/cesm/amwg/soft_eng/sima_baselines/cam_sima_test_
 
 ! tolerances for testing
 ncdata_check_err = .true.
-min_difference = 2e-15
+! Temporarily 1e-9 on the snapshot's compiler too: atmospheric_physics c212a9f
+! (per-point Goff-Gratch now uses the vector expressions) differs from the CAM
+! snapshot by roundoff (max 2.6e-10 on gnu). Back to 2e-15 once CAM's snapshots are
+! regenerated with that change.
+min_difference = 1e-9
+! Used instead by cam/cross_compiler_check_tolerance when this case's compiler
+! is not the snapshot's (gnu): the UW PBL's surface stress and diffusivities
+! differ by up to ~1.4e-10 between compilers (nvhpc, xdsl57n).
+! cross_compiler_min_difference = 1e-9
 
 ! cam5 vertical levels.
 pver = 30

@@ -17,26 +17,28 @@ import sys
 import logging
 from collections import OrderedDict
 
-# Find and include the ccpp-framework scripts directory
-# Assume we are in <CAMROOT>/src/data and SPIN is in <CAMROOT>/ccpp_framework
+# Generator helpers (cam_gen_tools) are in <CAMROOT>/cime_config; ccpp_framework's
+# scripts are used only by the capgen metadata reader (_read_meta_tables_capgen)
 __CURRDIR = os.path.abspath(os.path.dirname(__file__))
 __CAMROOT = os.path.abspath(os.path.join(__CURRDIR, os.pardir, os.pardir))
+__CIME_CONFIG = os.path.join(__CAMROOT, "cime_config")
 __SPINSCRIPTS = os.path.join(__CAMROOT, "ccpp_framework", 'scripts')
-if __SPINSCRIPTS not in sys.path:
-    sys.path.append(__SPINSCRIPTS)
+if __CIME_CONFIG not in sys.path:
+    sys.path.append(__CIME_CONFIG)
 # end if
 _ALL_STRINGS_REGEX = re.compile(r'[A-Za-z][A-Za-z_0-9]+')
 _FORTRAN_NUMERIC_REGEX = re.compile(r'^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?(_kind_phys)?$')
 
-# CCPP framework imports
+# Generator helper imports
 # pylint: disable=wrong-import-position
-from framework_env import CCPPFrameworkEnv
-from parse_tools import validate_xml_file, read_xml_file
-from parse_tools import find_schema_file, find_schema_version
-from parse_tools import init_log, CCPPError, ParseInternalError
-from metadata_table import parse_metadata_file
-from fortran_tools import FortranWriter
+from cam_gen_tools import validate_xml_file, read_xml_file
+from cam_gen_tools import find_schema_file, find_schema_version
+from cam_gen_tools import init_log, CCPPError, ParseInternalError
+from cam_gen_tools import FortranWriter
 # pylint: enable=wrong-import-position
+from host_meta import MetaTable, MetaVar
+# Imports xdsl_ccpp only when it reads a file (xdsl_ccpp builds)
+from host_meta_xdsl_ccpp import read_meta_tables as _read_meta_tables_xdsl_ccpp
 
 ###############################################################################
 def convert_to_long_name(standard_name):
@@ -170,6 +172,7 @@ class VarBase:
         self.__diag_name   = elem_node.get("diagnostic_name", default=local_name)
         self.__tstep_init  = elem_node.get("phys_timestep_init_zero",
                                            default=tstep_init_default)
+        self.__memory_space = elem_node.get("memory_space", default="host")
         if self.__allocatable == "none":
             self.__allocatable = ""
         # end if
@@ -238,6 +241,9 @@ class VarBase:
             outfile.write(f'  type = {self.var_type}\n')
         # end if
         outfile.write(f'  dimensions = {self.dimension_string}\n')
+        if self.memory_space == "device":
+            outfile.write('  memory_space = device\n')
+        # end if
         if self.is_advected:
             outfile.write('  advected = true\n')
         # end if
@@ -281,33 +287,7 @@ class VarBase:
         #Time-step initialization, which is always zero for numerical quantities,
         #empty strings for characters, and "false" for logical quantities:
         if tstep_init:
-            if self.var_type.lower() == 'real':
-                if self.kind:
-                    outfile.write(f'{var_name} = 0._{self.kind}', indent)
-                else:
-                    outfile.write(f'{var_name} = 0.0', indent)
-            elif self.var_type.lower() == 'integer':
-                if self.kind:
-                    outfile.write(f'{var_name} = 0_{self.kind}', indent)
-                else:
-                    outfile.write(f'{var_name} = 0'.format(var_name), indent)
-            elif self.var_type.lower() == 'character':
-                if self.kind:
-                    outfile.write(f'{var_name} = {self.kind}_""', indent)
-                else:
-                    outfile.write(f'{var_name} = ""', indent)
-            elif self.var_type.lower() == 'complex':
-                if self.kind:
-                    outfile.write(f'{var_name} = (0._{self.kind}, 0._{self.kind})', indent)
-                else:
-                    outfile.write(f'{var_name} = (0.0, 0.0)', indent)
-            elif self.var_type.lower() == 'logical':
-                outfile.write(f'{var_name} = .false.', indent)
-            else:
-                emsg = 'Variable "{}" is of type "{}", which is not a supported type\n'
-                emsg += 'for use with "phys_timestep_init_zero".'
-                raise TypeError(emsg.format(var_name, self.var_type))
-            # end if
+            outfile.write(f'{var_name} = {self.tstep_zero_value(var_name)}', indent)
         elif init_val:
             outfile.write(f"if ({init_var}) then", indent)
             outfile.write(f"{var_name} = {init_val}", indent+1)
@@ -316,6 +296,43 @@ class VarBase:
             # end if
             outfile.write("end if", indent)
         # end if
+
+    def tstep_zero_value(self, var_name):
+        """Return the value that the timestep-init routine assigns to this
+        variable: zero for numerical quantities, an empty string for
+        characters, and "false" for logical quantities."""
+        vtype = self.var_type.lower()
+        if vtype == 'real':
+            return f'0._{self.kind}' if self.kind else '0.0'
+        # end if
+        if vtype == 'integer':
+            return f'0_{self.kind}' if self.kind else '0'
+        # end if
+        if vtype == 'character':
+            return f'{self.kind}_""' if self.kind else '""'
+        # end if
+        if vtype == 'complex':
+            return f'(0._{self.kind}, 0._{self.kind})' if self.kind else '(0.0, 0.0)'
+        # end if
+        if vtype == 'logical':
+            return '.false.'
+        # end if
+        emsg = 'Variable "{}" is of type "{}", which is not a supported type\n'
+        emsg += 'for use with "phys_timestep_init_zero".'
+        raise TypeError(emsg.format(var_name, self.var_type))
+
+    def zero_device_array_procedure(self):
+        """Return (name, declaration type, rank, zero value) of the specific
+        zero_device_array procedure for this device-resident variable"""
+        if self.var_type.lower() == 'character':
+            emsg = (f'Variable "{self.local_name}": memory_space="device" is not '
+                    'supported with "phys_timestep_init_zero" for character type')
+            raise TypeError(emsg)
+        # end if
+        rank = len(self.dimensions) if self.dimensions else 0
+        suffix = f'{self.var_type}_{self.kind}' if self.kind else self.var_type
+        name = f'zero_device_array_{suffix.lower()}_{rank}d'
+        return (name, self.type_string, rank, self.tstep_zero_value(self.local_name))
 
     def set_initial_val_vars(self, init_vars):
         """Set the initial value variable set"""
@@ -471,6 +488,12 @@ class VarBase:
         """Return True if variable will be set to zero every physics timestep."""
         return self.__tstep_init
 
+    @property
+    def memory_space(self):
+        """Return "device" if the variable lives on the device on GPU builds
+        (resident-physics-state), else "host"."""
+        return self.__memory_space
+
 ###############################################################################
 class ArrayElement(VarBase):
 ###############################################################################
@@ -574,7 +597,7 @@ class Variable(VarBase):
                         "kind", "local_name", "name",
                         "phys_timestep_init_zero", "standard_name",
                         "type", "units", "version", "restart",
-                        "diagnostic_name"]
+                        "diagnostic_name", "memory_space"]
 
     def __init__(self, var_node, known_types, vdict, dycore, logger):
         # pylint: disable=too-many-locals
@@ -922,6 +945,12 @@ class Variable(VarBase):
                 # Initialize the variable:
                 self.write_initial_value(outfile, indent, "", ddt_str, physconst_vars,
                                          tstep_init=True)
+                if self.memory_space == "device":
+                    # GPU builds: also zero the resident device copy in place
+                    # (no upload)
+                    outfile.write(f'call zero_device_array({ddt_str}{self.local_name})',
+                                  indent)
+                # end if
 
             # end if
 
@@ -1422,6 +1451,13 @@ class File:
                 pad = ' '*(maxlen - len(mod))
                 outfile.write(f'use {mod},{pad} only: {mtype}'.format(mod, pad, mtype), 1)
             # end for
+            zero_procs = self.zero_device_array_procedures()
+            if zero_procs:
+                # the timestep-init routine zeroes device copies in place
+                outfile.write('#ifdef _OPENACC', 0)
+                outfile.write('use openacc, only: acc_is_present', 1)
+                outfile.write('#endif', 0)
+            # end if
             # More boilerplate
             outfile.write("", 0)
             outfile.write_preamble()
@@ -1436,12 +1472,39 @@ class File:
             outfile.write('!! public interfaces', 0)
             outfile.write(f'public :: {self.allocate_routine_name()}', 1)
             outfile.write(f'public :: {self.tstep_init_routine_name()}', 1)
+            outfile.write(f'public :: {self.update_device_routine_name()}', 1)
+            outfile.write(f'public :: {self.update_host_routine_name()}', 1)
+            for instance in self.device_ddt_instances():
+                outfile.write(f'public :: {self.update_device_routine_name(instance)}', 1)
+                outfile.write(f'public :: {self.update_host_routine_name(instance)}', 1)
+            # end for
+            if zero_procs:
+                outfile.write('', 0)
+                outfile.write('!! zero_device_array: zero the device copy of a '
+                              'device-resident variable in place', 0)
+                outfile.write('interface zero_device_array', 1)
+                for proc in zero_procs:
+                    outfile.write(f'module procedure {proc[0]}', 2)
+                # end for
+                outfile.write('end interface zero_device_array', 1)
+            # end if
             # end of module header
             outfile.end_module_header()
             outfile.write("", 0)
             # Write data management subroutines
             self.write_allocate_routine(outfile, physconst_vars, var_module_dict)
             self.write_tstep_init_routine(outfile, physconst_vars)
+            for proc in zero_procs:
+                self.write_zero_device_array_procedure(outfile, proc)
+            # end for
+            self.write_update_routine(outfile, self.update_device_routine_name(), "device")
+            self.write_update_routine(outfile, self.update_host_routine_name(), "self")
+            for instance in self.device_ddt_instances():
+                self.write_update_routine(outfile, self.update_device_routine_name(instance),
+                                          "device", instance)
+                self.write_update_routine(outfile, self.update_host_routine_name(instance),
+                                          "self", instance)
+            # end for
 
         # end with
 
@@ -1452,6 +1515,114 @@ class File:
     def tstep_init_routine_name(self):
         """Return the name of the physics timestep init routine for this module"""
         return f"{self.name}_tstep_init"
+
+    def update_device_routine_name(self, instance=None):
+        """Return the name of the routine that copies the host values of this
+        module's device-resident variables (or of DDT instance <instance>'s
+        device-resident members) to the device"""
+        if instance:
+            return f"{self.name}_{instance}_update_device"
+        # end if
+        return f"{self.name}_update_device"
+
+    def update_host_routine_name(self, instance=None):
+        """Return the name of the routine that copies the device values of
+        this module's device-resident variables (or of DDT instance
+        <instance>'s device-resident members) to the host"""
+        if instance:
+            return f"{self.name}_{instance}_update_host"
+        # end if
+        return f"{self.name}_update_host"
+
+    def device_members(self, var):
+        """Return "<instance>%<member>" for each member declared
+        memory_space="device" of <var>, an instance of a DDT defined in this
+        file (an empty list for any other variable)."""
+        ddt = self.__ddts.get(var.var_type)
+        if ddt is None:
+            return []
+        # end if
+        return [f"{var.local_name}%{member.local_name}"
+                for member in ddt.variable_list()
+                if member.memory_space == "device"]
+
+    def zero_device_array_procedures(self):
+        """Return the specific procedures of the zero_device_array interface
+        that the timestep-init routine needs: one per (type, kind, rank) of the
+        variables and DDT members declared memory_space="device" that it
+        zeroes, as sorted (name, declaration type, rank, zero value) tuples"""
+        procs = set()
+        for var in self.__var_dict.variable_list():
+            if var.memory_space == "device" and var.tstep_init:
+                procs.add(var.zero_device_array_procedure())
+            # end if
+            ddt = self.__ddts.get(var.var_type)
+            if ddt is not None:
+                for member in ddt.variable_list():
+                    if (member.memory_space == "device" and
+                            (var.tstep_init or member.tstep_init)):
+                        procs.add(member.zero_device_array_procedure())
+                    # end if
+                # end for
+            # end if
+        # end for
+        return sorted(procs)
+
+    @staticmethod
+    def write_zero_device_array_procedure(outfile, proc):
+        """Write one specific procedure of the zero_device_array interface:
+        zero the device copy of its argument in place, if it is on the
+        device. Without OpenACC it does nothing."""
+        name, decl_type, rank, zero = proc
+        dims = f"({', '.join([':'] * rank)})" if rank else ''
+        outfile.write('', 0)
+        outfile.write(f'subroutine {name}(array)', 1)
+        outfile.write(f'{decl_type}, intent(inout) :: array{dims}', 2)
+        outfile.write('#ifdef _OPENACC', 0)
+        outfile.write('if (acc_is_present(array)) then', 2)
+        outfile.write('!$acc kernels present(array)', 3)
+        outfile.write(f'array = {zero}', 3)
+        outfile.write('!$acc end kernels', 3)
+        outfile.write('end if', 2)
+        outfile.write('#endif', 0)
+        outfile.write(f'end subroutine {name}', 1)
+
+    def device_ddt_instances(self):
+        """Return the local names of this file's DDT instances that have
+        device-resident members"""
+        return [var.local_name for var in self.__var_dict.variable_list()
+                if self.device_members(var)]
+
+    def device_variables(self, instance=None):
+        """Return the device-resident variables to update: every variable
+        and DDT member declared memory_space="device", or only the members of
+        DDT instance <instance>"""
+        names = []
+        for var in self.__var_dict.variable_list():
+            if instance and var.local_name != instance:
+                continue
+            # end if
+            if var.memory_space == "device" and not instance:
+                names.append(var.local_name)
+            # end if
+            names.extend(self.device_members(var))
+        # end for
+        return names
+
+    def write_update_routine(self, outfile, subname, direction, instance=None):
+        """Write a subroutine that updates one copy of every variable
+        declared memory_space="device" (resident-physics-state): an OpenACC
+        "update device" (direction "device") or "update self" (direction
+        "self"). On GPU builds such variables live on the device for the whole
+        run (the CCPP cap puts them there); host code calls these routines
+        after it writes them on the host and before it reads them on the host.
+        "if_present" skips a variable no suite put on the device. Without
+        OpenACC the directives are comments and the routines do nothing."""
+        outfile.write(f'subroutine {subname}()', 1)
+        for name in self.device_variables(instance):
+            outfile.write(f'!$acc update {direction}({name}) if_present', 2)
+        # end for
+        outfile.write(f'end subroutine {subname}', 1)
 
     def write_allocate_routine(self, outfile, physconst_vars, var_module_dict):
         """Write a subroutine to allocate all the data in this module"""
@@ -1610,66 +1781,110 @@ def parse_command_line(args, description):
                        help='Disable logging except for errors', default=False)
     parser.add_argument("--indent", type=int, default=3,
                         help="Indent level for Fortran source code")
+    parser.add_argument("--ccpp-generator", default="capgen",
+                        choices=["capgen", "xdsl_ccpp"],
+                        help="Reader of the host metadata files: "
+                             "ccpp_framework's (capgen) or xdsl_ccpp's")
     pargs = parser.parse_args(args)
     return pargs
 
 ###############################################################################
-def metadata_file_to_files(file_path, known_types, dycore, run_env):
+def _read_meta_tables_capgen(file_path, known_types, logger):
+###############################################################################
+    """Read the metadata file <file_path> with ccpp_framework's parser and
+    return its tables as host_meta.MetaTable records (the reader of capgen
+    builds; xdsl_ccpp builds use host_meta_xdsl_ccpp.read_meta_tables).
+    The only use of ccpp_framework here: imported on first call, so
+    xdsl_ccpp builds never import it."""
+    if __SPINSCRIPTS not in sys.path:
+        sys.path.append(__SPINSCRIPTS)
+    # end if
+    #pylint: disable=import-outside-toplevel
+    from framework_env import CCPPFrameworkEnv
+    from metadata_table import parse_metadata_file
+    #pylint: enable=import-outside-toplevel
+    # A CCPPFrameworkEnv object to hold the logger
+    run_env = CCPPFrameworkEnv(logger, host_files='', scheme_files='', suites='')
+    known_ddts = known_types.known_ddt_names()
+    tables = []
+    for mtable in parse_metadata_file(file_path, known_ddts, run_env):
+        # Note, we only support one section per table for host variables
+        sections = mtable.sections()
+        if not sections: # CCPP Framework will check for a single section
+            emsg = f"Missing metadata section ([ccpp-arg-table]) for {mtable.table_name}"
+            raise CCPPError(emsg)
+        # end if
+        variables = []
+        for var in sections[0].variable_list(loop_vars=False, consts=False):
+            variables.append(MetaVar(local_name=var.get_prop_value('local_name'),
+                                     standard_name=var.get_prop_value('standard_name'),
+                                     units=var.get_prop_value('units'),
+                                     type=var.get_prop_value('type'),
+                                     kind=var.get_prop_value('kind'),
+                                     protected=bool(var.get_prop_value('protected')),
+                                     dimensions=var.get_dimensions()))
+        # end for
+        tables.append(MetaTable(name=mtable.table_name, type=mtable.table_type,
+                                module=mtable.module_name, variables=variables))
+    # end for
+    return tables
+
+###############################################################################
+def metadata_file_to_files(file_path, known_types, dycore, logger,
+                           ccpp_generator="capgen"):
 ###############################################################################
     """Read the metadata file at <relative_file_path> and convert it to a
     registry File object.
+    <ccpp_generator> ('capgen' or 'xdsl_ccpp') selects the metadata reader;
+    both give the same tables, so the File objects do not depend on it.
     """
-    known_ddts = known_types.known_ddt_names()
     mfiles = []
     var_module_dict = {} #Dictionary used to find relevant Fortran modules
     if os.path.exists(file_path):
-        if run_env.logger:
-            run_env.logger.info(f"Parsing metadata_file, '{file_path}'")
+        if logger:
+            logger.info(f"Parsing metadata_file, '{file_path}'")
         # end if
-        meta_tables = parse_metadata_file(file_path, known_ddts, run_env)
+        if ccpp_generator == "xdsl_ccpp":
+            meta_tables = _read_meta_tables_xdsl_ccpp(file_path)
+        else:
+            meta_tables = _read_meta_tables_capgen(file_path, known_types,
+                                                   logger)
+        # end if
     else:
         emsg = f"Metadata file, '{file_path}', does not exist"
         raise CCPPError(emsg)
     # end if
     # Create a File object with no Variables
     for mtable in meta_tables:
-        htype = mtable.table_type
-        hname = mtable.table_name
+        htype = mtable.type
+        hname = mtable.name
         if htype not in ('host', 'module', 'ddt'):
             emsg = f"Metadata type, '{htype}' not supported."
             raise CCPPError(emsg)
         # end if
         section = f'<file name="{hname}" type="{htype}"></file>'
         sect_xml = ET.fromstring(section)
-        mfile = File(sect_xml, known_types, dycore, run_env.logger,
+        mfile = File(sect_xml, known_types, dycore, logger,
                      gen_code=False, file_path=file_path)
         # Add variables
-        # Note, we only support one section per table for host variables
-        sections = mtable.sections()
-        if sections: # CCPP Framework will check for a single section
-            mheader = sections[0]
-        else:
-            emsg = f"Missing metadata section ([ccpp-arg-table]) for {hname}"
-            raise CCPPError(emsg)
-        # end if
-        for var in mheader.variable_list(loop_vars=False, consts=False):
-            local_name = var.get_prop_value('local_name')
-            std_name   = var.get_prop_value('standard_name')
+        for var in mtable.variables:
+            local_name = var.local_name
+            std_name   = var.standard_name
             vnode_str = f'<variable local_name="{local_name}"'
             vnode_str += f'\n          standard_name="{std_name}"'
-            prop = var.get_prop_value('units')
-            typ = var.get_prop_value('type')
-            kind = var.get_prop_value('kind')
+            prop = var.units
+            typ = var.type
+            kind = var.kind
             vnode_str += f'\n          units="{prop}" type="{typ}"'
             if kind and (typ != kind):
                 vnode_str += f'\n          kind="{kind}"'
             # end if
-            if var.get_prop_value('protected'):
+            if var.protected:
                 vnode_str += '\n          access="protected"'
             # end if
             # End of variable attributes
             vnode_str += '>'
-            dims = var.get_dimensions()
+            dims = var.dimensions
             if dims:
                 vdims = []
                 for dim in dims:
@@ -1684,23 +1899,22 @@ def metadata_file_to_files(file_path, known_types, dycore, run_env):
             # end if
             vnode_str += '\n</variable>'
             var_node = ET.fromstring(vnode_str)
-            mfile.add_variable(var_node, run_env.logger)
+            mfile.add_variable(var_node, logger)
             # Add variable to module dictionary in case it
             # is needed during code generation:
             if std_name not in var_module_dict.keys():
-                var_module_dict[std_name] = [mtable.module_name, local_name]
+                var_module_dict[std_name] = [mtable.module, local_name]
         # end for
         if htype == 'ddt':
             # We defined the variables, now create the DDT for them.
             vnode_str = f'<ddt type="{hname}">'
-            for var in mheader.variable_list(loop_vars=False, consts=False):
-                prop = var.get_prop_value('standard_name')
-                vnode_str += f'\n  <data>{prop}</data>'
+            for var in mtable.variables:
+                vnode_str += f'\n  <data>{var.standard_name}</data>'
             # end for
             vnode_str += '\n</ddt>'
             var_node = ET.fromstring(vnode_str)
             new_ddt = DDT(var_node, known_types, mfile.var_dict, dycore)
-            mfile.add_ddt(new_ddt, logger=run_env.logger)
+            mfile.add_ddt(new_ddt, logger=logger)
         # end if
         # Variables were added after the File was constructed, so dimension
         # names have not been resolved yet.
@@ -1711,13 +1925,14 @@ def metadata_file_to_files(file_path, known_types, dycore, run_env):
 
 ###############################################################################
 def write_registry_files(registry, dycore, outdir, src_mod, src_root,
-                         reg_dir, indent, logger):
+                         reg_dir, indent, logger, ccpp_generator="capgen"):
 ###############################################################################
     """Write metadata and source files for <registry> to <outdir>
     <src_mod> is the location of the CAM SourceMods. Try this location first
         to locate a metadata file.
     <src_root> is useful if a metadata file path has "$SRCROOT"
     <reg_dir> is used as a parent path if a metadata file is a relative path.
+    <ccpp_generator> selects the metadata file reader (metadata_file_to_files).
 
     >>> File(ET.fromstring('<variable name="physics_types" type="module"><user reference="kind_phys"/></variable>'), TypeRegistry(), 'eul', None) #doctest: +IGNORE_EXCEPTION_DETAIL
     Traceback (most recent call last):
@@ -1726,9 +1941,6 @@ def write_registry_files(registry, dycore, outdir, src_mod, src_root,
     files = []
     var_module_dict = {}
     known_types = TypeRegistry()
-    # Create a fake CCPPFrameworkEnv object to contain the logger
-    run_env = CCPPFrameworkEnv(logger, host_files='',
-                               scheme_files='', suites='')
     for section in registry:
         sec_name = section.get('name')
         if sec_name:
@@ -1763,7 +1975,8 @@ def write_registry_files(registry, dycore, outdir, src_mod, src_root,
                 # end if
             # end if
             meta_files, loc_var_mod_dict = metadata_file_to_files(file_path, known_types,
-                                                                  dycore, run_env)
+                                                                  dycore, logger,
+                                                                  ccpp_generator)
             files.extend(meta_files)
             var_module_dict.update(loc_var_mod_dict)
         else:
@@ -1931,7 +2144,8 @@ def _create_variables_with_initial_value_list(registry):
 ###############################################################################
 def gen_registry(registry_file, dycore, outdir, indent,
                  src_mod, src_root, loglevel=None, logger=None,
-                 schema_paths=None, error_on_no_validate=False):
+                 schema_paths=None, error_on_no_validate=False,
+                 ccpp_generator="capgen"):
 ###############################################################################
     """Parse a registry XML file and generate source code and metadata.
     <dycore> is the name of the dycore for DP coupling specialization.
@@ -1941,6 +2155,9 @@ def gen_registry(registry_file, dycore, outdir, indent,
     <src_mod> is the location of the builds SourceMods/src.cam directory
     <src_root> is the top of the component tree
     <indent> is the number of spaces between indent levels.
+    <ccpp_generator> ('capgen' or 'xdsl_ccpp') selects the reader of the
+       host metadata files the registry lists; for 'xdsl_ccpp', xdsl_ccpp
+       must be importable.
     Set <debug> to True for more logging output."""
     if not logger:
         if not loglevel:
@@ -1995,7 +2212,8 @@ def gen_registry(registry_file, dycore, outdir, indent,
         logger.debug(emsg)
         reg_dir = os.path.dirname(registry_file)
         files = write_registry_files(registry, dycore, outdir, src_mod,
-                                     src_root, reg_dir, indent, logger)
+                                     src_root, reg_dir, indent, logger,
+                                     ccpp_generator)
         # See comment in _create_ic_name_dict
         ic_names = _create_ic_name_dict(registry)
         registry_constituents = _create_constituent_list(registry)
@@ -2023,7 +2241,8 @@ def main():
 
     retvals = gen_registry(args.registry_file, args.dycore.lower(),
                            outdir, args.indent, args.source_mods,
-                           args.source_root, loglevel=loglevel)
+                           args.source_root, loglevel=loglevel,
+                           ccpp_generator=args.ccpp_generator)
     return retvals
 
 ###############################################################################

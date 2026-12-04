@@ -10,18 +10,15 @@ import os
 import re
 import sys
 
-# Find and include the ccpp-framework scripts directory
-# Assume we are in <CAMROOT>/src/data and CCPP is in <CAMROOT>/ccpp_framework
+# Generator helpers (cam_gen_tools) live beside this file in <CAMROOT>/cime_config
 __CURRDIR = os.path.abspath(os.path.dirname(__file__))
-__CAMROOT = os.path.abspath(os.path.join(__CURRDIR, os.pardir))
-__CCPPSCRIPTS = os.path.join(__CAMROOT, "ccpp_framework", 'scripts')
-if __CCPPSCRIPTS not in sys.path:
-    sys.path.append(__CCPPSCRIPTS)
+if __CURRDIR not in sys.path:
+    sys.path.append(__CURRDIR)
 # end if
 
-# CCPP framework imports
+# Generator helper imports
 # pylint: disable=wrong-import-position
-from parse_tools import ParseObject, context_string, ParseInternalError
+from cam_gen_tools import ParseObject, context_string, ParseInternalError
 # pylint: enable=wrong-import-position
 
 ## Default filename specifications for different history types

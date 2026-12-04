@@ -16,6 +16,7 @@
     <values>
       <value>0.0</value>
       <value aquaplanet="1" phys_suite="cam4">9.79764</value>
+      <value aquaplanet="1" phys_suite="cam5">9.79764</value>
     </values>
   </entry>
   <entry id="user_defined_sday">
@@ -29,6 +30,7 @@
     <values>
       <value>0.0</value>
       <value aquaplanet="1" phys_suite="cam4">86164.10063718943</value>
+      <value aquaplanet="1" phys_suite="cam5">86164.10063718943</value>
     </values>
   </entry>
   <entry id="user_defined_mwh2o">
@@ -42,6 +44,7 @@
     <values>
       <value>0.0</value>
       <value aquaplanet="1" phys_suite="cam4">18.01618112892741</value>
+      <value aquaplanet="1" phys_suite="cam5">18.01618112892741</value>
     </values>
   </entry>
   <entry id="user_defined_cpwv">
@@ -55,6 +58,7 @@
     <values>
       <value>0.0</value>
       <value aquaplanet="1" phys_suite="cam4">1.846e3</value>
+      <value aquaplanet="1" phys_suite="cam5">1.846e3</value>
     </values>
   </entry>
   <entry id="user_defined_cpair">
@@ -80,6 +84,7 @@
     <values>
       <value>0.0</value>
       <value aquaplanet="1" phys_suite="cam4">28.96623324623746</value>
+      <value aquaplanet="1" phys_suite="cam5">28.96623324623746</value>
     </values>
   </entry>
   <entry id="user_defined_rearth">
@@ -93,6 +98,7 @@
     <values>
       <value>0.0</value>
       <value aquaplanet="1" phys_suite="cam4">6.37100e6</value>
+      <value aquaplanet="1" phys_suite="cam5">6.37100e6</value>
     </values>
   </entry>
   <entry id="user_defined_tmelt">
