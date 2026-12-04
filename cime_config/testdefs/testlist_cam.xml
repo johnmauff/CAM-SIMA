@@ -1052,7 +1052,7 @@
       <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
     </machines>
     <options>
-      <option name="wallclock">00:30:00</option>
+      <option name="wallclock">00:20:00</option>
       <option name="comment">GPU version, compared with its nvhpc CPU test (24 ranks): Aquaplanet MPASCP test with MPAS dycore at 480 km resolution</option>
     </options>
   </test>
@@ -1073,7 +1073,7 @@
       <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
     </machines>
     <options>
-      <option name="wallclock">00:30:00</option>
+      <option name="wallclock">00:20:00</option>
       <option name="comment">GPU version, compared with its nvhpc CPU test (24 ranks): Aquaplanet MPASCP test with MPAS dycore at 480 km resolution in debug mode</option>
     </options>
   </test>
