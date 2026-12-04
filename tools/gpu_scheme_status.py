@@ -31,6 +31,10 @@ A scheme is ✅ when all of these hold:
   * every source file defining it is compiled with OpenACC: its object is in
     the GPU object lists of ccs_config/machines/Depends.nvhpc (PUMAS_OBJS
     through GPU_SCHEME_OBJS);
+    -- or, instead of both: it has no OpenACC and every array argument of its
+    per-timestep phases has memory_space = device in its .meta (a
+    pass-through scheme, e.g. a diagnostics scheme handing device data to
+    history_out_field);
   * it runs in a GPU test that passed BASELINE, i.e. matched its CPU
     baseline bit-for-bit (a GPU regression with compare=<tag>): a GPU case
     (*_gpu.*.<test id>) in --test-root whose TestStatus has "PASS ...
@@ -196,43 +200,59 @@ def scheme_sources(names):
     return info
 
 
-def scalar_only(name, sources):
-    """True when every argument of the scheme's per-timestep phases
-    (timestep_init, run, timestep_final), read from the .meta file next to
-    each source, has dimensions = () and an intrinsic type: no array or
-    derived-type data, so nothing for the GPU to hold. False when no such
-    phase or no .meta table is found."""
+def per_step_args(name, sources):
+    """Arguments of the scheme's per-timestep phases (timestep_init, run,
+    timestep_final), read from the .meta file next to each source: one dict
+    of lower-case keys (type, dimensions, memory_space, ...) per argument."""
     wanted = {f"{name}_{phase}".lower() for phase in PER_STEP}
-    found = False
+    args = []
     for source in sources:
         matches = glob.glob(os.path.join(PHYSICS, "**", os.path.splitext(source)[0] + ".meta"),
                             recursive=True)
         for meta in matches:
-            table, in_arg = None, False
+            table, arg = None, None
             for raw in open(meta, errors="replace"):
-                line = raw.strip()
+                line = raw.split("#", 1)[0].strip()
                 if line.startswith("[ccpp-arg-table]") or line.startswith("[ccpp-table-properties]"):
-                    table, in_arg = None, False
+                    table, arg = None, None
                     continue
                 if line.startswith("["):        # an argument entry: [ name ]
-                    in_arg = True
+                    arg = {}
+                    if table in wanted:
+                        args.append(arg)
                     continue
                 key, _, value = line.partition("=")
                 key, value = key.strip().lower(), value.strip()
-                if key == "name" and table is None:
+                if key == "name" and table is None and arg is None:
                     table = value.lower()
-                    continue
-                if table not in wanted or not in_arg:
-                    continue
-                found = True
-                if key == "type":
-                    arg_type = value.split("|")[0].strip().lower()
-                    if arg_type not in INTRINSIC:
-                        return False
-                elif key == "dimensions":
-                    if value.replace(" ", "") != "()":
-                        return False
-    return found
+                elif arg is not None and key:
+                    arg[key] = value
+    return args
+
+
+def _is_array(arg):
+    return arg.get("dimensions", "()").replace(" ", "") != "()"
+
+
+def scalar_only(name, sources):
+    """True when every argument of the scheme's per-timestep phases has
+    dimensions = () and an intrinsic type: no array or derived-type data, so
+    nothing for the GPU to hold. False when no such phase or no .meta table
+    is found."""
+    args = per_step_args(name, sources)
+    return bool(args) and all(
+        not _is_array(a) and a.get("type", "").split("|")[0].strip().lower() in INTRINSIC
+        for a in args)
+
+
+def device_marked(name, sources):
+    """True when every array argument of the scheme's per-timestep phases
+    has memory_space = device in its .meta (and there is at least one): the
+    cap hands device data straight through, so a pass-through scheme (e.g. a
+    diagnostics scheme calling history_out_field) runs on the GPU with no
+    OpenACC of its own."""
+    arrays = [a for a in per_step_args(name, sources) if _is_array(a)]
+    return bool(arrays) and all(a.get("memory_space", "").lower() == "device" for a in arrays)
 
 
 def _run_phase_left_out(capture_dir, scheme):
@@ -334,7 +354,8 @@ def main():
             section = "physics"
         phases, acc, sources, library = info[name]
         built = bool(sources) and all(os.path.splitext(s)[0] in gpu_objs for s in sources)
-        ok = name in tested and (name in callee_gpu or (acc and built))
+        ok = name in tested and (name in callee_gpu or (acc and built)
+                                 or (not acc and device_marked(name, sources)))
         cells = []
         for config in CONFIGS:
             if name in suites[config]:
@@ -379,9 +400,7 @@ directives (or, for {callee_note}, the package it calls runs on the GPU), its
 object is compiled with OpenACC (`ccs_config/machines/Depends.nvhpc`), and it
 runs in one of those tests. Verification is per scheme, so a scheme verified in
 one suite is {OK} in every configuration that uses it; cam5, cam7 and
-convection_permitting marks can come from the cam4 and FPHYStest runs
-(convection_permitting has not run on the GPU: TEMPO does not compile with
-nvhpc yet).""".replace("\n", " "), width=79)
+convection_permitting marks can come from the cam4 and FPHYStest runs.""".replace("\n", " "), width=79)
     suite_list = ", ".join(CONFIGS[:-1]) + " and " + CONFIGS[-1]
     headings = " | ".join(LABELS.get(c, c) for c in CONFIGS)
     aligns = "|".join([":---:"] * len(CONFIGS))

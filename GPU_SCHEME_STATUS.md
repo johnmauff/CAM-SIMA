@@ -12,7 +12,7 @@ confirmed bit-for-bit against the nvhpc CPU build.
 - blank: the scheme is not in that configuration's suite
 - 😀 optimized on the CPU and the GPU
 
-Generated 2026-12-03 by `tools/gpu_scheme_status.py` (CAM-SIMA `2c64272`,
+Generated 2026-12-03 by `tools/gpu_scheme_status.py` (CAM-SIMA `15fd0ef`,
 atmospheric_physics `b861735`) from GPU tests that passed bit-for-bit against
 their CPU baselines: xdsl180gpu; also verified elsewhere: `rrtmgp_inputs`,
 `zm_conv_cloud_top` (42 cases). A scheme is ✅ when its own routines carry
@@ -241,7 +241,7 @@ from the cam4 and FPHYStest runs.
 | `vertical_diffusion_options` | ❌ | ❌ |  |  |
 | `zero_upper_boundary_condition` | ❌ | ❌ |  |  |
 | `zm_conv_options` | ❌ | ❌ | ❌ |  |
-| **Diagnostics schemes** (✅ / schemes, ➖ not counted) | **22/33** | **17/31** | **12/26** | **5/13** |
+| **Diagnostics schemes** (✅ / schemes, ➖ not counted) | **30/33** | **22/31** | **15/26** | **7/13** |
 | `aerosol_optics_diagnostics` | ✅ | ✅ | ✅ | ✅ |
 | `beljaars_drag_diagnostics` |  | ❌ | ❌ |  |
 | `bl_gwdo_diagnostics` |  |  |  | ❌ |
@@ -253,13 +253,13 @@ from the cam4 and FPHYStest runs.
 | `cloud_cover_diagnostics` | ✅ |  |  |  |
 | `cloud_particle_sedimentation_diagnostics` | ✅ |  |  |  |
 | `cloud_water_paths_diagnostics` | ✅ | ✅ | ✅ |  |
-| `compute_cloud_fraction_diagnostics` | ❌ | ❌ |  |  |
+| `compute_cloud_fraction_diagnostics` | ✅ | ✅ |  |  |
 | `convect_shallow_diagnostics` | ❌ | ❌ |  |  |
 | `convect_shallow_diagnostics_after_convective_evaporation` | ✅ |  |  |  |
 | `convect_shallow_diagnostics_after_shallow_scheme` | ✅ | ✅ |  |  |
 | `convect_shallow_diagnostics_after_sum_to_deep` | ✅ | ✅ |  |  |
-| `convective_cloud_cover_diagnostics` | ❌ | ❌ |  |  |
-| `convective_cloud_water_diagnostics` | ❌ | ❌ | ❌ |  |
+| `convective_cloud_cover_diagnostics` | ✅ | ✅ |  |  |
+| `convective_cloud_water_diagnostics` | ✅ | ✅ | ✅ |  |
 | `cu_ntiedtke_diagnostics` |  |  |  | ❌ |
 | `gravity_wave_drag_common_diagnostics` | ✅ | ✅ | ✅ |  |
 | `gravity_wave_drag_convection_deep_diagnostics` |  |  | ❌ |  |
@@ -267,25 +267,25 @@ from the cam4 and FPHYStest runs.
 | `gravity_wave_drag_moving_mountain_diagnostics` |  |  | ❌ |  |
 | `gravity_wave_drag_orographic_diagnostics` | ✅ | ✅ |  |  |
 | `gravity_wave_drag_ridge_beta_diagnostics` |  |  | ❌ |  |
-| `holtslag_boville_diff_diagnostics` | ❌ |  |  |  |
+| `holtslag_boville_diff_diagnostics` | ✅ |  |  |  |
 | `mcsp_diagnostics` |  |  | ❌ |  |
 | `mp_tempo_diagnostics` |  |  |  | ❌ |
 | `ndrop_bam_diagnostics` |  | ❌ | ❌ |  |
 | `nucleate_ice_diagnostics` |  | ❌ | ❌ |  |
 | `park_macrophysics_diagnostics` |  | ❌ |  |  |
-| `rk_stratiform_cloud_fraction_perturbation_diagnostics` | ❌ |  |  |  |
+| `rk_stratiform_cloud_fraction_perturbation_diagnostics` | ✅ |  |  |  |
 | `rk_stratiform_cloud_optical_properties_diagnostics` | ✅ |  |  |  |
-| `rk_stratiform_condensate_repartioning_diagnostics` | ❌ |  |  |  |
+| `rk_stratiform_condensate_repartioning_diagnostics` | ✅ |  |  |  |
 | `rk_stratiform_diagnostics` | ❌ |  |  |  |
 | `rk_stratiform_prognostic_cloud_water_tendencies_diagnostics` | ✅ |  |  |  |
-| `rrtmgp_cloud_diagnostics` | ❌ | ❌ | ❌ | ❌ |
+| `rrtmgp_cloud_diagnostics` | ✅ | ✅ | ✅ | ✅ |
 | `rrtmgp_diagnostics` | ✅ | ✅ | ✅ | ✅ |
 | `rrtmgp_lw_diagnostics` | ✅ | ✅ | ✅ | ✅ |
 | `rrtmgp_sw_diagnostics` | ✅ | ✅ | ✅ | ✅ |
 | `scale_subgrid_vertical_velocity_diagnostics` |  | ❌ | ❌ |  |
 | `sf_mynn_diagnostics` |  |  |  | ❌ |
 | `sima_state_diagnostics` | ✅ | ✅ | ✅ | ✅ |
-| `sima_tend_diagnostics` | ❌ | ❌ | ❌ | ❌ |
+| `sima_tend_diagnostics` | ✅ | ✅ | ✅ | ✅ |
 | `surface_coupling_diagnostics` | ✅ | ✅ |  |  |
 | `tropopause_diagnostics` | ✅ | ✅ | ✅ |  |
 | `uw_convect_shallow_diagnostics` |  | ❌ |  |  |
