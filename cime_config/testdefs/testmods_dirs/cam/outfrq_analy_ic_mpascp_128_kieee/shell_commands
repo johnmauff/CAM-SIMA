@@ -1,0 +1,11 @@
+# Experiment (not in aux_sima): outfrq_analy_ic_mpascp_128 with IEEE-correct
+# math on nvhpc -- -Kieee instead of the -Knoieee of the nvhpc flag policy --
+# to see whether -Knoieee is why nvhpc differs from gnu/intel far more than
+# they differ from each other. shell_commands run at create time, before
+# case.setup copies cmake_macros/*.cmake and Depends.* into the case; setup
+# skips files the case already has, so write the case's own -Kieee copies now.
+if [ "$(./xmlquery --value COMPILER)" = "nvhpc" ]; then
+  mkdir -p cmake_macros
+  sed 's/-Knoieee/-Kieee/g' "$(./xmlquery --value CMAKE_MACROS_DIR)/nvhpc.cmake" > cmake_macros/nvhpc.cmake
+  sed 's/-Knoieee/-Kieee/g' "$(./xmlquery --value MACHDIR)/Depends.nvhpc" > Depends.nvhpc
+fi

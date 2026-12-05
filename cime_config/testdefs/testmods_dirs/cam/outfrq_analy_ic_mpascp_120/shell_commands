@@ -1,0 +1,10 @@
+./xmlchange --append CAM_CONFIG_OPTS="--analytic-ic"
+# Performance-sized QP_MPASCP for scheme I/O captures (e.g. mp_tempo GPU
+# timing): MPAS 120 km (40,962 columns, 58 levels) on the GPU tests' layout
+# (nvhpc_gpu_pe_layout: 24 ranks, ~1,700 columns per rank, as on one GPU node).
+# Not in aux_sima/aux_sima_gpu (category sima_capture); used by /cam-sima-capture.
+# nvhpc: run the GPU (accel/) rte-rrtmgp kernels on the CPU too, as the
+# mpasa480 tests do.
+if [ "$(./xmlquery --value COMPILER)" = "nvhpc" ]; then
+  ./xmlchange RRTMGP_KERNELS=accel
+fi

@@ -1087,6 +1087,16 @@
     </options>
   </test>
 
+  <test compset="QP_MPASCP" grid="mpasa120_mpasa120" name="SMS_Ln9" testmods="cam/outfrq_analy_ic_mpascp_120">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="sima_capture"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:45:00</option>
+      <option name="comment">Performance-sized MPASCP (MPAS 120 km, 24 ranks, ~1,700 columns per rank) for scheme I/O captures such as mp_tempo GPU timing; not a regression test</option>
+    </options>
+  </test>
+
   <!-- Restart tests -->
   <test compset="QPC4" grid="mpasa120_mpasa120" name="ERS_Ln9" testmods="cam/outfrq_analy_ic_cam4">
     <machines>

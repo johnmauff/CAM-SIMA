@@ -1,0 +1,2 @@
+! as cam/outfrq_analy_ic_mpascp, without its h1 history (a capture needs none)
+analytic_ic_type = moist_baroclinic_wave_dcmip2016
