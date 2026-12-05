@@ -1,0 +1,2 @@
+! set analytic ICs (as cam/outfrq_analy_ic_mpascp)
+analytic_ic_type = moist_baroclinic_wave_dcmip2016
