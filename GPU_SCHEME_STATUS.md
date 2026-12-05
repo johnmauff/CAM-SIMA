@@ -12,12 +12,12 @@ confirmed bit-for-bit against the nvhpc CPU build.
 - blank: the scheme is not in that configuration's suite
 - 😀 optimized on the CPU and the GPU
 
-Generated 2026-12-03 by `tools/gpu_scheme_status.py` (CAM-SIMA `15fd0ef`,
-atmospheric_physics `b861735`) from GPU tests that passed bit-for-bit against
-their CPU baselines: xdsl180gpu; also verified elsewhere: `rrtmgp_inputs`,
-`zm_conv_cloud_top` (42 cases). A scheme is ✅ when its own routines carry
-OpenACC directives (or, for `micro_pumas_ccpp`, the package it calls runs on
-the GPU), its object is compiled with OpenACC
+Generated 2026-12-05 by `tools/gpu_scheme_status.py` (CAM-SIMA `12805c0`,
+atmospheric_physics `a8d09ce`) from GPU tests that passed bit-for-bit against
+their CPU baselines: xdsl197gpu, xdsl199gpu; also verified elsewhere:
+`rrtmgp_inputs`, `zm_conv_cloud_top` (49 cases). A scheme is ✅ when its own
+routines carry OpenACC directives (or, for `micro_pumas_ccpp`, the package it
+calls runs on the GPU), its object is compiled with OpenACC
 (`ccs_config/machines/Depends.nvhpc`), and it runs in one of those tests.
 Verification is per scheme, so a scheme verified in one suite is ✅ in every
 configuration that uses it; cam5, cam7 and convection_permitting marks can come
@@ -25,7 +25,7 @@ from the cam4 and FPHYStest runs.
 
 | Scheme | cam4 | cam5 | cam7 | conv. permitting |
 |---|:---:|:---:|:---:|:---:|
-| **Physics schemes** (✅ / schemes, ➖ not counted) | **104/106** | **96/110** | **73/87** | **45/86** |
+| **Physics schemes** (✅ / schemes, ➖ not counted) | **104/106** | **96/110** | **73/87** | **76/86** |
 | `aerosol_optics` |  |  | ❌ | ❌ |
 | `apply_constituent_tendencies` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
 | `apply_heating_rate` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
@@ -40,8 +40,8 @@ from the cam4 and FPHYStest runs.
 | `bl_mynn_compat_pre` |  |  |  | 🧪 ❌ |
 | `bretherton_park_diff` |  | 🧪 ❌ |  |  |
 | `bulk_aerosol_optics` | 🧪 ✅ | 🧪 ✅ |  |  |
-| `calc_air_ideal_gas_density` |  |  |  | 🧪 ❌ |
-| `calc_atmosphere_layer_thickness` |  |  |  | 🧪 ❌ |
+| `calc_air_ideal_gas_density` |  |  |  | 🧪 ✅ |
+| `calc_atmosphere_layer_thickness` |  |  |  | 🧪 ✅ |
 | `calc_dry_air_ideal_gas_density` | 🧪 ✅ | 🧪 ✅ |  | 🧪 ✅ |
 | `calc_exner` |  |  |  | 🧪 ✅ |
 | `calculate_net_heating` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
@@ -52,15 +52,15 @@ from the cam4 and FPHYStest runs.
 | `check_energy_scaling` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
 | `check_energy_zero_fluxes` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
 | `clamp_number_concentrations` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
-| `cldfra_xu_randall` |  |  |  | 🧪 ❌ |
+| `cldfra_xu_randall` |  |  |  | 🧪 ✅ |
 | `cloud_condensate_floor` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
 | `cloud_fraction_fice` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
 | `cloud_particle_sedimentation` | 🧪 ✅ |  |  |  |
 | `cloud_water_paths` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
 | `compute_cloud_fraction` | 🧪 ✅ | 🧪 ✅ |  |  |
 | `compute_cloud_fraction_two_moment` |  | ❌ | ❌ |  |
-| `compute_hydrostatic_upward_air_velocity` |  |  |  | 🧪 ❌ |
-| `compute_hydrostatic_upward_air_velocity_at_interface` |  |  |  | 🧪 ❌ |
+| `compute_hydrostatic_upward_air_velocity` |  |  |  | 🧪 ✅ |
+| `compute_hydrostatic_upward_air_velocity_at_interface` |  |  |  | 🧪 ✅ |
 | `compute_kinematic_fluxes_and_obklen` | 🧪 ✅ | 🧪 ✅ |  |  |
 | `compute_relative_humidity` |  |  | ❌ |  |
 | `compute_subgrid_vertical_velocity_clubb` |  |  | 🧪 ✅ |  |
@@ -74,22 +74,22 @@ from the cam4 and FPHYStest runs.
 | `cu_ntiedtke_compat_pre` |  |  |  | 🧪 ❌ |
 | `dadadj` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
 | `dropmixnuc_apply_surface_fluxes` |  | 🧪 ✅ |  |  |
-| `dry_to_wet_cloud_ice` |  |  |  | 🧪 ❌ |
-| `dry_to_wet_cloud_ice_number_concentration` |  |  |  | ❌ |
+| `dry_to_wet_cloud_ice` |  |  |  | 🧪 ✅ |
+| `dry_to_wet_cloud_ice_number_concentration` |  |  |  | 🧪 ✅ |
 | `dry_to_wet_cloud_liquid_water` |  |  |  | 🧪 ✅ |
-| `dry_to_wet_cloud_liquid_water_number_concentration` |  |  |  | ❌ |
-| `dry_to_wet_graupel` |  |  |  | 🧪 ❌ |
-| `dry_to_wet_graupel_number_concentration` |  |  |  | ❌ |
+| `dry_to_wet_cloud_liquid_water_number_concentration` |  |  |  | 🧪 ✅ |
+| `dry_to_wet_graupel` |  |  |  | 🧪 ✅ |
+| `dry_to_wet_graupel_number_concentration` |  |  |  | 🧪 ✅ |
 | `dry_to_wet_rain` |  |  |  | 🧪 ✅ |
-| `dry_to_wet_rain_number_concentration` |  |  |  | ❌ |
-| `dry_to_wet_snow` |  |  |  | 🧪 ❌ |
-| `dry_to_wet_snow_number_concentration` |  |  |  | ❌ |
+| `dry_to_wet_rain_number_concentration` |  |  |  | 🧪 ✅ |
+| `dry_to_wet_snow` |  |  |  | 🧪 ✅ |
+| `dry_to_wet_snow_number_concentration` |  |  |  | 🧪 ✅ |
 | `dry_to_wet_water_vapor` |  |  |  | 🧪 ✅ |
 | `dust_default_radii` |  | 🧪 ✅ | 🧪 ✅ |  |
 | `dycore_energy_consistency_adjust` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
 | `eddy_diffusivity_adjustment_above_pbl` |  | 🧪 ✅ |  |  |
-| `geopotential_height_wrt_sfc_at_interface_to_msl` |  |  |  | 🧪 ❌ |
-| `geopotential_height_wrt_sfc_to_msl` |  |  |  | 🧪 ❌ |
+| `geopotential_height_wrt_sfc_at_interface_to_msl` |  |  |  | 🧪 ✅ |
+| `geopotential_height_wrt_sfc_to_msl` |  |  |  | 🧪 ✅ |
 | `geopotential_temp` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
 | `gravity_wave_drag_common` | ✅ | ✅ | ✅ |  |
 | `gravity_wave_drag_convection_deep` |  |  | 🧪 ❌ |  |
@@ -105,17 +105,17 @@ from the cam4 and FPHYStest runs.
 | `hb_pbl_dependent_coefficients` | 🧪 ✅ |  |  |  |
 | `hb_pbl_independent_coefficients` | 🧪 ✅ |  |  |  |
 | `implicit_surface_stress_add_drag_coefficient` | 🧪 ✅ | 🧪 ✅ |  |  |
-| `lw_heating_rate_to_air_potential_temperature_tendency` |  |  |  | 🧪 ❌ |
+| `lw_heating_rate_to_air_potential_temperature_tendency` |  |  |  | 🧪 ✅ |
 | `mcsp` |  |  | 🧪 ❌ |  |
 | `micro_pumas_ccpp` ¹ |  | 🧪 ✅ | 🧪 ✅ |  |
 | `micro_pumas_ccpp_dimensions_post` |  | 🧪 ✅ | 🧪 ✅ |  |
 | `micro_pumas_ccpp_dimensions_pre` |  | 🧪 ✅ | 🧪 ✅ |  |
 | `micro_pumas_ccpp_optics_limiter` |  | 🧪 ✅ | 🧪 ✅ |  |
-| `mmm_physics_accumulate_tendencies` |  |  |  | 🧪 ❌ |
-| `mmm_physics_compat` |  |  |  | 🧪 ❌ |
-| `mmm_physics_persist_states` |  |  |  | ❌ |
-| `mmm_physics_to_coupler` |  |  |  | 🧪 ❌ |
-| `mp_tempo` |  |  |  | 🧪 ❌ |
+| `mmm_physics_accumulate_tendencies` |  |  |  | 🧪 ✅ |
+| `mmm_physics_compat` |  |  |  | 🧪 ✅ |
+| `mmm_physics_persist_states` |  |  |  | 🧪 ✅ |
+| `mmm_physics_to_coupler` |  |  |  | 🧪 ✅ |
+| `mp_tempo` |  |  |  | 🧪 ✅ |
 | `ndrop_bam_ccpp` |  | ❌ | ❌ |  |
 | `nucleate_ice_ccpp` |  | ❌ | ❌ |  |
 | `park_macrophysics` |  | 🧪 ❌ |  |  |
@@ -180,9 +180,9 @@ from the cam4 and FPHYStest runs.
 | `sf_mynn_compat` |  |  |  | 🧪 ❌ |
 | `sf_mynn_compat_pre` |  |  |  | 🧪 ❌ |
 | `solar_irradiance_data` | ❌ | ❌ | ❌ | ❌ |
-| `sw_heating_rate_to_air_potential_temperature_tendency` |  |  |  | 🧪 ❌ |
+| `sw_heating_rate_to_air_potential_temperature_tendency` |  |  |  | 🧪 ✅ |
 | `temp_to_potential_temp` |  |  |  | 🧪 ✅ |
-| `temp_to_virtual_temp` |  |  |  | 🧪 ❌ |
+| `temp_to_virtual_temp` |  |  |  | 🧪 ✅ |
 | `tms_beljaars_zero_stub` | 🧪 ✅ |  |  |  |
 | `tropopause_find` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
 | `turbulent_mountain_stress_add_drag_coefficient` |  | 🧪 ✅ |  |  |
@@ -200,16 +200,16 @@ from the cam4 and FPHYStest runs.
 | `vertical_diffusion_sponge_layer` | 🧪 ✅ | 🧪 ✅ |  |  |
 | `vertical_diffusion_tendencies` | 🧪 ✅ | 🧪 ✅ |  |  |
 | `vertical_diffusion_wind_damping_rate` | 🧪 ✅ | 🧪 ✅ |  |  |
-| `wet_to_dry_cloud_ice` |  |  |  | 🧪 ❌ |
-| `wet_to_dry_cloud_ice_number_concentration` |  |  |  | ❌ |
+| `wet_to_dry_cloud_ice` |  |  |  | 🧪 ✅ |
+| `wet_to_dry_cloud_ice_number_concentration` |  |  |  | 🧪 ✅ |
 | `wet_to_dry_cloud_liquid_water` |  |  |  | 🧪 ✅ |
-| `wet_to_dry_cloud_liquid_water_number_concentration` |  |  |  | ❌ |
-| `wet_to_dry_graupel` |  |  |  | 🧪 ❌ |
-| `wet_to_dry_graupel_number_concentration` |  |  |  | ❌ |
+| `wet_to_dry_cloud_liquid_water_number_concentration` |  |  |  | 🧪 ✅ |
+| `wet_to_dry_graupel` |  |  |  | 🧪 ✅ |
+| `wet_to_dry_graupel_number_concentration` |  |  |  | 🧪 ✅ |
 | `wet_to_dry_rain` |  |  |  | 🧪 ✅ |
-| `wet_to_dry_rain_number_concentration` |  |  |  | ❌ |
-| `wet_to_dry_snow` |  |  |  | 🧪 ❌ |
-| `wet_to_dry_snow_number_concentration` |  |  |  | ❌ |
+| `wet_to_dry_rain_number_concentration` |  |  |  | 🧪 ✅ |
+| `wet_to_dry_snow` |  |  |  | 🧪 ✅ |
+| `wet_to_dry_snow_number_concentration` |  |  |  | 🧪 ✅ |
 | `wet_to_dry_water_vapor` |  |  |  | 🧪 ✅ |
 | `wv_saturation` | ✅ | ✅ | ✅ | ✅ |
 | `zm_conv_cloud_top` |  |  | 🧪 ✅ |  |
