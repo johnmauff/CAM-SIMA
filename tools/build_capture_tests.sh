@@ -6,7 +6,7 @@
 #   build_capture_tests.sh [--arch cpu|gpu] [--tests name[,name...]] [--jobs N]
 #                          [--capture-dir DIR] [--build-name NAME]
 #                          [--compiler nvhpc|gnu] [--scheme-root DIR] [--ranks R1,R2,...]
-#                          [--acc-flags "FLAGS"] [--schemes S1,S2,...]
+#                          [--acc-flags "FLAGS"] [--schemes S1,S2,...] [--compile-flags FILE]
 #
 #   --arch cpu   (default) CPU build in <dir>/build
 #   --arch gpu   OpenACC build (-DOPENACC=ON) in <dir>/build_gpu; run on a
@@ -44,6 +44,11 @@
 #                build and run only these schemes' drivers (test_<scheme>, all
 #                their ranks unless --ranks), e.g. --schemes mp_tempo; their rows
 #                of gpu_kernels.txt are updated, the others kept
+#   --compile-flags FILE
+#                per-source compile flags from FILE instead of the capture's own
+#                capture_compile_flags.txt (-DCCPP_CAPTURE_COMPILE_FLAGS), e.g. a
+#                copy with other optimization flags; needs --build-name. Always
+#                passed, so a later run without it uses the capture's file again
 #
 # The build uses -k (keep going), so a driver that fails to compile does
 # not stop the others; ctest then runs the drivers that did build (a failed
@@ -101,7 +106,7 @@ declare -A EXTRA_SOURCES=(
 )
 
 usage() {
-    sed -n '5,47p' "$0" | sed 's/^# \{0,1\}//' >&2
+    sed -n '5,52p' "$0" | sed 's/^# \{0,1\}//' >&2
     exit 1
 }
 
@@ -115,6 +120,7 @@ SCHEME_ROOT=""
 RANKS=""
 ACC_FLAGS=""
 SCHEMES=""
+COMPILE_FLAGS_FILE=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --arch)    [ $# -ge 2 ] || usage; ARCH=$2; shift 2 ;;
@@ -137,6 +143,8 @@ while [ $# -gt 0 ]; do
         --acc-flags=*)   ACC_FLAGS=${1#--acc-flags=}; shift ;;
         --schemes)       [ $# -ge 2 ] || usage; SCHEMES=$2; shift 2 ;;
         --schemes=*)     SCHEMES=${1#--schemes=}; shift ;;
+        --compile-flags)   [ $# -ge 2 ] || usage; COMPILE_FLAGS_FILE=$2; shift 2 ;;
+        --compile-flags=*) COMPILE_FLAGS_FILE=${1#--compile-flags=}; shift ;;
         -h|--help) usage ;;
         *) echo "Unknown argument: $1" >&2; usage ;;
     esac
@@ -202,6 +210,16 @@ if [ -n "$CAPTURE_DIR" ]; then
     CAPTURE_DIR=$(cd "$CAPTURE_DIR" && pwd)
 fi
 CMAKE_EXTRA+=("-DCCPP_CAPTURE_DIR=$CAPTURE_DIR")
+
+# Per-source compile flags: always passed (a CMake cache variable, so a reused
+# build directory would otherwise keep another file); another file needs its
+# own build directory.
+if [ -n "$COMPILE_FLAGS_FILE" ]; then
+    [ -n "$BUILD_NAME_OPT" ] || {
+        echo "--compile-flags needs --build-name (keeps the regular replay in $BUILD_NAME)" >&2; usage; }
+    [ -f "$COMPILE_FLAGS_FILE" ] || { echo "--compile-flags: no file '$COMPILE_FLAGS_FILE'" >&2; exit 1; }
+    COMPILE_FLAGS_FILE=$(cd "$(dirname "$COMPILE_FLAGS_FILE")" && pwd)/$(basename "$COMPILE_FLAGS_FILE")
+fi
 
 # Another scheme source tree: passed only when given (an empty value would
 # blank the generated default), so it needs its own build directory.
@@ -333,8 +351,9 @@ run_one() {
         extra=("-DCCPP_CAPTURE_EXTRA_SOURCES=${EXTRA_SOURCES[$name]}")
     fi
 
+    local cflags_file=${COMPILE_FLAGS_FILE:-$dir/capture_compile_flags.txt}
     if ! cmake -S "$dir" -B "$build" -DCMAKE_Fortran_COMPILER=$FC \
-            "${CMAKE_EXTRA[@]}" "${extra[@]}"; then
+            "${CMAKE_EXTRA[@]}" "${extra[@]}" "-DCCPP_CAPTURE_COMPILE_FLAGS=$cflags_file"; then
         echo "$name: CONFIGURE FAILED" >&3
         return
     fi
@@ -426,7 +445,7 @@ SUMMARY_FILE=$(mktemp "$ROOT/tmp/build_capture_tests.XXXXXX")
 for name in "${SELECTED[@]}"; do
     dir=$ROOT/$name
     echo
-    echo "================ $name ($ARCH, $COMPILER${ACC_FLAGS:+, acc flags: $ACC_FLAGS}${SCHEMES:+, schemes $SCHEMES}${RANKS:+, ranks $RANKS}${CAPTURE_DIR:+, data: $CAPTURE_DIR}${SCHEME_ROOT:+, schemes: $SCHEME_ROOT}) ================"
+    echo "================ $name ($ARCH, $COMPILER${ACC_FLAGS:+, acc flags: $ACC_FLAGS}${SCHEMES:+, schemes $SCHEMES}${COMPILE_FLAGS_FILE:+, flags: $COMPILE_FLAGS_FILE}${RANKS:+, ranks $RANKS}${CAPTURE_DIR:+, data: $CAPTURE_DIR}${SCHEME_ROOT:+, schemes: $SCHEME_ROOT}) ================"
     if [ ! -f "$dir/CMakeLists.txt" ]; then
         echo "No CMakeLists.txt in $dir -- skipped"
         echo "$name: SKIPPED (no CMakeLists.txt)" >> "$SUMMARY_FILE"
