@@ -110,6 +110,7 @@ contains
       use ccpp_kinds,                only: kind_phys
       use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
       use musica_ccpp_dependencies,  only: musica_ccpp_dependencies_init
+      use cam_gpu_mem_pool,          only: cam_gpu_mem_pool_init
 
       ! Arguments
       character(len=cl), intent(in) :: caseid                ! case ID
@@ -315,6 +316,12 @@ contains
       !    call scm_intht()
       ! end if
       call history_init_files(model_doi_url, caseid, ctitle)
+
+      ! Optional CUDA memory pool release threshold (GPU builds; environment
+      ! variable CAM_GPU_POOL_RELEASE_THRESHOLD_MB). Set at the end of
+      ! initialization: set at its start, initialization took ~160 s instead
+      ! of ~21 s (perf42 vs perf43); only the run phase needs it.
+      call cam_gpu_mem_pool_init()
 
    end subroutine cam_init
 
