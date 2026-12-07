@@ -1,3 +1,8 @@
-! set analytic ICs (as cam/outfrq_analy_ic_cam5; pver defaults to 32 for MPAS
-! analytic ICs)
+! set analytic ICs
 analytic_ic_type=held_suarez_1994
+
+! 58 levels, set explicitly: the MPAS aquaplanet default since sima0_25_004
+! (QPC7 L58 IC file as coordinates), as in cam/outfrq_analy_ic_cam5_l58. The
+! GPU testmod (perf_analy_ic_cam5_derecho_gpu) includes this one, so the CPU
+! and GPU performance cases run the same levels.
+pver = 58
