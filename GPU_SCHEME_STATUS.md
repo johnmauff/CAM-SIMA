@@ -12,12 +12,12 @@ confirmed bit-for-bit against the nvhpc CPU build.
 - blank: the scheme is not in that configuration's suite
 - 😀 optimized on the CPU and the GPU
 
-Generated 2026-12-05 by `tools/gpu_scheme_status.py` (CAM-SIMA `12805c0`,
-atmospheric_physics `a8d09ce`) from GPU tests that passed bit-for-bit against
-their CPU baselines: xdsl197gpu, xdsl199gpu; also verified elsewhere:
-`rrtmgp_inputs`, `zm_conv_cloud_top` (49 cases). A scheme is ✅ when its own
-routines carry OpenACC directives (or, for `micro_pumas_ccpp`, the package it
-calls runs on the GPU), its object is compiled with OpenACC
+Generated 2026-12-08 by `tools/gpu_scheme_status.py` (CAM-SIMA `9289e4c`,
+atmospheric_physics `374c821`) from GPU tests that passed bit-for-bit against
+their CPU baselines: xdsl202gpu; also verified elsewhere: `rrtmgp_inputs`,
+`zm_conv_cloud_top` (47 cases). A scheme is ✅ when its own routines carry
+OpenACC directives (or, for `micro_pumas_ccpp`, the package it calls runs on
+the GPU), its object is compiled with OpenACC
 (`ccs_config/machines/Depends.nvhpc`), and it runs in one of those tests.
 Verification is per scheme, so a scheme verified in one suite is ✅ in every
 configuration that uses it; cam5, cam7 and convection_permitting marks can come
@@ -25,8 +25,8 @@ from the cam4 and FPHYStest runs.
 
 | Scheme | cam4 | cam5 | cam7 | conv. permitting |
 |---|:---:|:---:|:---:|:---:|
-| **Physics schemes** (✅ / schemes, ➖ not counted) | **104/106** | **96/110** | **73/87** | **76/86** |
-| `aerosol_optics` |  |  | ❌ | ❌ |
+| **Physics schemes** (✅ / schemes, ➖ not counted) | **104/106** | **96/110** | **73/87** | **83/86** |
+| `aerosol_optics` |  |  | ❌ |  |
 | `apply_constituent_tendencies` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
 | `apply_heating_rate` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
 | `apply_tendency_of_air_temperature` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
@@ -34,12 +34,12 @@ from the cam4 and FPHYStest runs.
 | `apply_tendency_of_northward_wind` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |
 | `beljaars_add_wind_damping_rate` |  | 🧪 ❌ |  |  |
 | `beljaars_drag` |  | 🧪 ✅ | 🧪 ✅ |  |
-| `bl_gwdo_compat` |  |  |  | 🧪 ❌ |
-| `bl_gwdo_compat_pre` |  |  |  | 🧪 ❌ |
-| `bl_mynn_compat` |  |  |  | 🧪 ❌ |
-| `bl_mynn_compat_pre` |  |  |  | 🧪 ❌ |
+| `bl_gwdo_compat` |  |  |  | 🧪 ✅ |
+| `bl_gwdo_compat_pre` |  |  |  | 🧪 ✅ |
+| `bl_mynn_compat` |  |  |  | 🧪 ✅ |
+| `bl_mynn_compat_pre` |  |  |  | 🧪 ✅ |
 | `bretherton_park_diff` |  | 🧪 ❌ |  |  |
-| `bulk_aerosol_optics` | 🧪 ✅ | 🧪 ✅ |  |  |
+| `bulk_aerosol_optics` | 🧪 ✅ | 🧪 ✅ |  | 🧪 ✅ |
 | `calc_air_ideal_gas_density` |  |  |  | 🧪 ✅ |
 | `calc_atmosphere_layer_thickness` |  |  |  | 🧪 ✅ |
 | `calc_dry_air_ideal_gas_density` | 🧪 ✅ | 🧪 ✅ |  | 🧪 ✅ |
@@ -177,8 +177,8 @@ from the cam4 and FPHYStest runs.
 | `set_general_conv_fluxes_to_shallow` | 🧪 ✅ |  |  |  |
 | `set_shallow_conv_fluxes_to_general` | 🧪 ✅ |  |  |  |
 | `set_surface_coupling_vars` | 🧪 ✅ | 🧪 ✅ |  | 🧪 ✅ |
-| `sf_mynn_compat` |  |  |  | 🧪 ❌ |
-| `sf_mynn_compat_pre` |  |  |  | 🧪 ❌ |
+| `sf_mynn_compat` |  |  |  | 🧪 ✅ |
+| `sf_mynn_compat_pre` |  |  |  | 🧪 ✅ |
 | `solar_irradiance_data` | ❌ | ❌ | ❌ | ❌ |
 | `sw_heating_rate_to_air_potential_temperature_tendency` |  |  |  | 🧪 ✅ |
 | `temp_to_potential_temp` |  |  |  | 🧪 ✅ |
@@ -218,9 +218,9 @@ from the cam4 and FPHYStest runs.
 | `zm_conv_momtran` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
 | `zm_convr` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
 | `zm_prepare_flux_for_check_energy` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
-| **Register/init/final-only schemes** (✅ / schemes, ➖ not counted) | **1/15** | **1/17** | **1/12** | **1/5** |
-| `bulk_aerosol_optics_sizes` | ❌ | ❌ |  |  |
-| `bulk_aerosol_optics_tables` | ❌ | ❌ |  |  |
+| **Register/init/final-only schemes** (✅ / schemes, ➖ not counted) | **1/15** | **1/17** | **1/12** | **1/7** |
+| `bulk_aerosol_optics_sizes` | ❌ | ❌ |  | ❌ |
+| `bulk_aerosol_optics_tables` | ❌ | ❌ |  | ❌ |
 | `cloud_fraction_options` | ❌ | ❌ | ❌ |  |
 | `clubb_stub` |  |  | ❌ |  |
 | `compute_characteristic_grid_length_scale` |  |  |  | ❌ |
@@ -241,11 +241,11 @@ from the cam4 and FPHYStest runs.
 | `vertical_diffusion_options` | ❌ | ❌ |  |  |
 | `zero_upper_boundary_condition` | ❌ | ❌ |  |  |
 | `zm_conv_options` | ❌ | ❌ | ❌ |  |
-| **Diagnostics schemes** (✅ / schemes, ➖ not counted) | **30/33** | **22/31** | **15/26** | **7/13** |
+| **Diagnostics schemes** (✅ / schemes, ➖ not counted) | **30/33** | **22/31** | **15/26** | **10/13** |
 | `aerosol_optics_diagnostics` | ✅ | ✅ | ✅ | ✅ |
 | `beljaars_drag_diagnostics` |  | ❌ | ❌ |  |
-| `bl_gwdo_diagnostics` |  |  |  | ❌ |
-| `bl_mynn_diagnostics` |  |  |  | ❌ |
+| `bl_gwdo_diagnostics` |  |  |  | ✅ |
+| `bl_mynn_diagnostics` |  |  |  | ✅ |
 | `bretherton_park_diff_diagnostics` |  | ❌ |  |  |
 | `check_energy_fix_diagnostics` |  |  | ❌ |  |
 | `check_energy_gmean_diagnostics` | ➖ | ➖ | ➖ |  |
@@ -283,7 +283,7 @@ from the cam4 and FPHYStest runs.
 | `rrtmgp_lw_diagnostics` | ✅ | ✅ | ✅ | ✅ |
 | `rrtmgp_sw_diagnostics` | ✅ | ✅ | ✅ | ✅ |
 | `scale_subgrid_vertical_velocity_diagnostics` |  | ❌ | ❌ |  |
-| `sf_mynn_diagnostics` |  |  |  | ❌ |
+| `sf_mynn_diagnostics` |  |  |  | ✅ |
 | `sima_state_diagnostics` | ✅ | ✅ | ✅ | ✅ |
 | `sima_tend_diagnostics` | ✅ | ✅ | ✅ | ✅ |
 | `surface_coupling_diagnostics` | ✅ | ✅ |  |  |
