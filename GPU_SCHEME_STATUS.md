@@ -12,12 +12,12 @@ confirmed bit-for-bit against the nvhpc CPU build.
 - blank: the scheme is not in that configuration's suite
 - 😀 optimized on the CPU and the GPU
 
-Generated 2026-12-08 by `tools/gpu_scheme_status.py` (CAM-SIMA `9289e4c`,
-atmospheric_physics `374c821`) from GPU tests that passed bit-for-bit against
-their CPU baselines: xdsl202gpu; also verified elsewhere: `rrtmgp_inputs`,
-`zm_conv_cloud_top` (47 cases). A scheme is ✅ when its own routines carry
-OpenACC directives (or, for `micro_pumas_ccpp`, the package it calls runs on
-the GPU), its object is compiled with OpenACC
+Generated 2026-12-08 by `tools/gpu_scheme_status.py` (CAM-SIMA `6ea8b88`,
+atmospheric_physics `0117d31`) from GPU tests that passed bit-for-bit against
+their CPU baselines: xdsl202gpu, xdsl203gpu; also verified elsewhere:
+`rrtmgp_inputs`, `zm_conv_cloud_top` (49 cases). A scheme is ✅ when its own
+routines carry OpenACC directives (or, for `micro_pumas_ccpp`, the package it
+calls runs on the GPU), its object is compiled with OpenACC
 (`ccs_config/machines/Depends.nvhpc`), and it runs in one of those tests.
 Verification is per scheme, so a scheme verified in one suite is ✅ in every
 configuration that uses it; cam5, cam7 and convection_permitting marks can come
@@ -25,7 +25,7 @@ from the cam4 and FPHYStest runs.
 
 | Scheme | cam4 | cam5 | cam7 | conv. permitting |
 |---|:---:|:---:|:---:|:---:|
-| **Physics schemes** (✅ / schemes, ➖ not counted) | **104/106** | **96/110** | **73/87** | **83/86** |
+| **Physics schemes** (✅ / schemes, ➖ not counted) | **104/106** | **96/110** | **73/87** | **85/86** |
 | `aerosol_optics` |  |  | ❌ |  |
 | `apply_constituent_tendencies` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
 | `apply_heating_rate` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
@@ -70,8 +70,8 @@ from the cam4 and FPHYStest runs.
 | `convective_cloud_cover` | 🧪 ✅ | 🧪 ✅ |  |  |
 | `convective_cloud_water` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
 | `convert_dry_constituent_tendencies_to_dry_air_basis` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
-| `cu_ntiedtke_compat` |  |  |  | 🧪 ❌ |
-| `cu_ntiedtke_compat_pre` |  |  |  | 🧪 ❌ |
+| `cu_ntiedtke_compat` |  |  |  | 🧪 ✅ |
+| `cu_ntiedtke_compat_pre` |  |  |  | 🧪 ✅ |
 | `dadadj` | 🧪 ✅ | 🧪 ✅ | 🧪 ✅ |  |
 | `dropmixnuc_apply_surface_fluxes` |  | 🧪 ✅ |  |  |
 | `dry_to_wet_cloud_ice` |  |  |  | 🧪 ✅ |
@@ -241,7 +241,7 @@ from the cam4 and FPHYStest runs.
 | `vertical_diffusion_options` | ❌ | ❌ |  |  |
 | `zero_upper_boundary_condition` | ❌ | ❌ |  |  |
 | `zm_conv_options` | ❌ | ❌ | ❌ |  |
-| **Diagnostics schemes** (✅ / schemes, ➖ not counted) | **30/33** | **22/31** | **15/26** | **10/13** |
+| **Diagnostics schemes** (✅ / schemes, ➖ not counted) | **30/33** | **22/31** | **15/26** | **11/13** |
 | `aerosol_optics_diagnostics` | ✅ | ✅ | ✅ | ✅ |
 | `beljaars_drag_diagnostics` |  | ❌ | ❌ |  |
 | `bl_gwdo_diagnostics` |  |  |  | ✅ |
@@ -260,7 +260,7 @@ from the cam4 and FPHYStest runs.
 | `convect_shallow_diagnostics_after_sum_to_deep` | ✅ | ✅ |  |  |
 | `convective_cloud_cover_diagnostics` | ✅ | ✅ |  |  |
 | `convective_cloud_water_diagnostics` | ✅ | ✅ | ✅ |  |
-| `cu_ntiedtke_diagnostics` |  |  |  | ❌ |
+| `cu_ntiedtke_diagnostics` |  |  |  | ✅ |
 | `gravity_wave_drag_common_diagnostics` | ✅ | ✅ | ✅ |  |
 | `gravity_wave_drag_convection_deep_diagnostics` |  |  | ❌ |  |
 | `gravity_wave_drag_frontogenesis_diagnostics` |  |  | ❌ |  |
