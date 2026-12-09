@@ -17,8 +17,10 @@ configuration in CONFIGS, one column per configuration:
   ➖  scalar arguments only: every argument of the scheme's per-timestep
       phases (timestep_init, run, timestep_final) in its .meta has
       dimensions = () and an intrinsic type, so there is no array data to
-      put on the GPU (e.g. rrtmgp_subcycle's counter); shown instead of ❌
-      and left out of the counts
+      put on the GPU (e.g. rrtmgp_subcycle's counter); also a diagnostics
+      scheme with no per-timestep phase (it only registers history fields,
+      e.g. convect_shallow_diagnostics); shown instead of ❌ and left out of
+      the counts
   (blank) the scheme is not in that configuration's suite
   😀  (last) optimized on the CPU and the GPU (--optimized-scheme)
 
@@ -364,7 +366,11 @@ def main():
                 counts[section][config][0 if ok else 1] += 1
             else:
                 cells.append("")
-        if not ok and scalar_only(name, sources):
+        # a diagnostics scheme with no per-timestep phase only registers history
+        # fields (e.g. convect_shallow_diagnostics; its _after_* siblings do the
+        # output): nothing runs during a step, like a scalar-only scheme
+        init_only_diag = section == "diagnostics" and phases and not phases & set(PER_STEP)
+        if not ok and (scalar_only(name, sources) or init_only_diag):
             cells = [cell.replace(NO, SCALAR) for cell in cells]
             for config in CONFIGS:
                 if name in suites[config]:
@@ -413,7 +419,8 @@ confirmed bit-for-bit against the nvhpc CPU build.
 {f"- {TEST} a unit test is available (a built capture replay of the scheme)" + chr(10) if tested_units else ""}- {OK} GPU-enabled and verified bit-for-bit on the GPU
 - {NO} CPU only
 - {SCALAR} scalar arguments only: nothing to put on the GPU (no array data in
-  its per-timestep phases); not counted
+  its per-timestep phases, or a diagnostics scheme with no per-timestep
+  phase that only registers history fields); not counted
 - blank: the scheme is not in that configuration's suite
 - {OPTIMIZED} optimized on the CPU and the GPU
 
