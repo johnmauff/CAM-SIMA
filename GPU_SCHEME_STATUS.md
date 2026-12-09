@@ -8,16 +8,17 @@ confirmed bit-for-bit against the nvhpc CPU build.
 - ✅ GPU-enabled and verified bit-for-bit on the GPU
 - ❌ CPU only
 - ➖ scalar arguments only: nothing to put on the GPU (no array data in
-  its per-timestep phases); not counted
+  its per-timestep phases, or a diagnostics scheme with no per-timestep
+  phase that only registers history fields); not counted
 - blank: the scheme is not in that configuration's suite
 - 😀 optimized on the CPU and the GPU
 
-Generated 2026-12-08 by `tools/gpu_scheme_status.py` (CAM-SIMA `6ea8b88`,
-atmospheric_physics `0117d31`) from GPU tests that passed bit-for-bit against
-their CPU baselines: xdsl202gpu, xdsl203gpu; also verified elsewhere:
-`rrtmgp_inputs`, `zm_conv_cloud_top` (49 cases). A scheme is ✅ when its own
-routines carry OpenACC directives (or, for `micro_pumas_ccpp`, the package it
-calls runs on the GPU), its object is compiled with OpenACC
+Generated 2026-12-09 by `tools/gpu_scheme_status.py` (CAM-SIMA `6d6e308`,
+atmospheric_physics `733fde7`) from GPU tests that passed bit-for-bit against
+their CPU baselines: xdsl206gpu; also verified elsewhere: `rrtmgp_inputs`,
+`zm_conv_cloud_top` (47 cases). A scheme is ✅ when its own routines carry
+OpenACC directives (or, for `micro_pumas_ccpp`, the package it calls runs on
+the GPU), its object is compiled with OpenACC
 (`ccs_config/machines/Depends.nvhpc`), and it runs in one of those tests.
 Verification is per scheme, so a scheme verified in one suite is ✅ in every
 configuration that uses it; cam5, cam7 and convection_permitting marks can come
@@ -241,7 +242,7 @@ from the cam4 and FPHYStest runs.
 | `vertical_diffusion_options` | ❌ | ❌ |  |  |
 | `zero_upper_boundary_condition` | ❌ | ❌ |  |  |
 | `zm_conv_options` | ❌ | ❌ | ❌ |  |
-| **Diagnostics schemes** (✅ / schemes, ➖ not counted) | **30/33** | **22/31** | **15/26** | **11/13** |
+| **Diagnostics schemes** (✅ / schemes, ➖ not counted) | **31/31** | **23/30** | **16/26** | **13/13** |
 | `aerosol_optics_diagnostics` | ✅ | ✅ | ✅ | ✅ |
 | `beljaars_drag_diagnostics` |  | ❌ | ❌ |  |
 | `bl_gwdo_diagnostics` |  |  |  | ✅ |
@@ -249,12 +250,12 @@ from the cam4 and FPHYStest runs.
 | `bretherton_park_diff_diagnostics` |  | ❌ |  |  |
 | `check_energy_fix_diagnostics` |  |  | ❌ |  |
 | `check_energy_gmean_diagnostics` | ➖ | ➖ | ➖ |  |
-| `cldfra_xu_randall_diagnostics` |  |  |  | ❌ |
+| `cldfra_xu_randall_diagnostics` |  |  |  | ✅ |
 | `cloud_cover_diagnostics` | ✅ |  |  |  |
 | `cloud_particle_sedimentation_diagnostics` | ✅ |  |  |  |
 | `cloud_water_paths_diagnostics` | ✅ | ✅ | ✅ |  |
 | `compute_cloud_fraction_diagnostics` | ✅ | ✅ |  |  |
-| `convect_shallow_diagnostics` | ❌ | ❌ |  |  |
+| `convect_shallow_diagnostics` | ➖ | ➖ |  |  |
 | `convect_shallow_diagnostics_after_convective_evaporation` | ✅ |  |  |  |
 | `convect_shallow_diagnostics_after_shallow_scheme` | ✅ | ✅ |  |  |
 | `convect_shallow_diagnostics_after_sum_to_deep` | ✅ | ✅ |  |  |
@@ -269,14 +270,14 @@ from the cam4 and FPHYStest runs.
 | `gravity_wave_drag_ridge_beta_diagnostics` |  |  | ❌ |  |
 | `holtslag_boville_diff_diagnostics` | ✅ |  |  |  |
 | `mcsp_diagnostics` |  |  | ❌ |  |
-| `mp_tempo_diagnostics` |  |  |  | ❌ |
+| `mp_tempo_diagnostics` |  |  |  | ✅ |
 | `ndrop_bam_diagnostics` |  | ❌ | ❌ |  |
 | `nucleate_ice_diagnostics` |  | ❌ | ❌ |  |
 | `park_macrophysics_diagnostics` |  | ❌ |  |  |
 | `rk_stratiform_cloud_fraction_perturbation_diagnostics` | ✅ |  |  |  |
 | `rk_stratiform_cloud_optical_properties_diagnostics` | ✅ |  |  |  |
 | `rk_stratiform_condensate_repartioning_diagnostics` | ✅ |  |  |  |
-| `rk_stratiform_diagnostics` | ❌ |  |  |  |
+| `rk_stratiform_diagnostics` | ➖ |  |  |  |
 | `rk_stratiform_prognostic_cloud_water_tendencies_diagnostics` | ✅ |  |  |  |
 | `rrtmgp_cloud_diagnostics` | ✅ | ✅ | ✅ | ✅ |
 | `rrtmgp_diagnostics` | ✅ | ✅ | ✅ | ✅ |
@@ -294,7 +295,7 @@ from the cam4 and FPHYStest runs.
 | `zm_diagnostics` | ✅ | ✅ | ✅ |  |
 | `zm_evap_tendency_diagnostics` | ✅ | ✅ | ✅ |  |
 | `zm_momtran_tendency_diagnostics` | ✅ | ✅ | ✅ |  |
-| `zm_tendency_diagnostics` | ❌ | ❌ | ❌ |  |
+| `zm_tendency_diagnostics` | ✅ | ✅ | ✅ |  |
 
 ¹ No OpenACC in the CCPP wrapper itself; the package it calls runs on the GPU
 and is verified bit-for-bit.
