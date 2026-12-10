@@ -181,13 +181,15 @@
         <category>mpas</category>
         <desc>
             Whether to use GPU-aware MPI for halo exchanges. GPU-aware MPI is
-            only implemented for config_halo_exch_method='mpas_halo'
+            only implemented for config_halo_exch_method='mpas_halo'.
+            Default: .true. for OpenACC GPU builds, .false. otherwise.
         </desc>
         <group>mpas_development</group>
         <type>logical</type>
         <units>flag</units>
         <values>
             <value>.false.</value>
+            <value gpu_offload="1">.true.</value>
         </values>
     </entry>
     <entry id="mpas_h_mom_eddy_visc2">

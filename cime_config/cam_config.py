@@ -351,6 +351,12 @@ class ConfigCAM:
                            "Flag to check if debug mode is enabled.",
                            int(debug_case), is_nml_attr=True)
 
+        # OpenACC GPU build (OPENACC_GPU_OFFLOAD), as 0/1 like "debug",
+        # so namelist defaults can differ for GPU runs:
+        self.create_config("gpu_offload",
+                           "Flag to check if OpenACC GPU offload is enabled.",
+                           int(bool(self.__gpu_flag)), is_nml_attr=True)
+
         #------------------------
         # Set CAM physics columns
         #------------------------
