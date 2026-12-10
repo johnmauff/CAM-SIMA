@@ -173,6 +173,11 @@ def _build_cam():
         if dycore == "mpas":
             _stage_mpas_build_tree(case, _LOGGER)
 
+            # Tools/Makefile's libmpas: rule compiles MPAS with OpenACC only when this is TRUE
+            # (else -noacc). It is not in CIME's standard make arguments, so pass it here.
+            mpas_gpu = "TRUE" if case.get_value("MPAS_DYCORE_GPU_OFFLOAD") else "FALSE"
+            cmd += f" MPAS_DYCORE_GPU_OFFLOAD={mpas_gpu}"
+
             optional_mpas_features = _get_optional_mpas_features(case, config, _LOGGER)
             scotch = None
 
