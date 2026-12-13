@@ -459,16 +459,17 @@ contains
         ! GPU builds: the MPAS state is on the device from `dyn_init` on.
         on_device = mpas_dynamical_core % state_on_device()
 
-        ! The constituents are on the host between physics calls: copied in and out here. The physics state is
-        ! device-resident ("copyout" moves only what no suite put on the device).
+        ! The constituents, the physics state and the composition variables (`cpairv`, `rairv`, `cappav`, `zvirv`)
+        ! are device-resident: these clauses move only what no suite put on the device. `cp_or_cv_dycore*` are
+        ! "create": only schemes read them, and a suite with such a scheme puts them on the device.
         !$acc data if(on_device) copy(constituents) &
         !$acc     copyin(is_water_species_index, active_species_idx, active_species_r, minimum_constituents, &
         !$acc            cpairv, rairv, cappav, zvirv) &
         !$acc     copyout(state_u, state_v, state_omega, state_t, state_psdry, state_ps, state_phis, &
         !$acc             state_pintdry, state_pmiddry, state_pdeldry, state_lnpintdry, state_lnpmiddry, state_rpdeldry, &
         !$acc             state_pint, state_pmid, state_pdel, state_lnpint, state_lnpmid, state_rpdel, &
-        !$acc             state_exner, state_zi, state_zm, state_dse, &
-        !$acc             cp_or_cv_dycore, cp_or_cv_dycore_at_start_of_physics_timestep)
+        !$acc             state_exner, state_zi, state_zm, state_dse) &
+        !$acc     create(cp_or_cv_dycore, cp_or_cv_dycore_at_start_of_physics_timestep)
 
         call dyn_exchange_constituent_states(direction='i', exchange=.true., conversion=.false.)
 
