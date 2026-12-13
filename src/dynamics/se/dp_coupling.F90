@@ -31,6 +31,7 @@ subroutine d_p_coupling(cam_runtime_opts, phys_state, phys_tend, dyn_out)
    use hycoef,                    only: hyai, ps0
    use ccpp_constituent_prop_mod, only: ccpp_constituent_prop_ptr_t
    use cam_ccpp_cap,              only: cam_constituents_array
+   use dycore_state_sync,         only: constituents_update_host
    use cam_constituents,          only: const_name, num_advected
    use spmd_dyn,                  only: local_dp_map
    use spmd_utils,                only: iam
@@ -120,6 +121,10 @@ subroutine d_p_coupling(cam_runtime_opts, phys_state, phys_tend, dyn_out)
    end if
 
    const_data_ptr => cam_constituents_array()
+   ! GPU builds: the constituent array is device-resident (dycore_state_sync);
+   ! the host copy is written below (advected species) and read in
+   ! derived_phys_dry, which updates the device copy before its scheme calls.
+   call constituents_update_host()
 
    ! Allocate temporary arrays to hold data for physics decomposition
    allocate(ps_tmp(nphys_pts,nelemd), stat=ierr, errmsg=errmsg)
@@ -315,7 +320,8 @@ subroutine p_d_coupling(cam_runtime_opts, phys_state, phys_tend, dyn_in, tl_f, t
    use dyn_grid,         only: edgebuf
    use dyn_comp,         only: dyn_import_t, advected_constituent_index
    use runtime_obj,      only: runtime_options
-   use physics_types,    only: physics_state, physics_tend
+   use physics_types,    only: physics_state, physics_tend, &
+                               physics_types_phys_tend_update_host
    use physics_grid,     only: pcols => columns_on_task, get_dyn_col_p
    use vert_coord,       only: pver
    use dp_mapping,       only: nphys_pts
@@ -329,6 +335,8 @@ subroutine p_d_coupling(cam_runtime_opts, phys_state, phys_tend, dyn_in, tl_f, t
    use edge_mod,         only: edgeVpack, edgeVunpack
    use fvm_mapping,      only: phys2dyn_forcings_fvm
    use hybrid_mod,       only: config_thread_region, get_loop_ranges, hybrid_t
+   use dycore_state_sync, only: dycore_state_pdel_update_host
+   use dycore_state_sync, only: constituents_update_device, constituents_update_host
    use dimensions_mod,   only: use_cslam, nelemd, nlev, qsize, ntrac, fv_nphys
    use dof_mod,          only: PutUniquePoints
    use element_mod,      only: element_t
@@ -396,8 +404,16 @@ subroutine p_d_coupling(cam_runtime_opts, phys_state, phys_tend, dyn_in, tl_f, t
    uv_tmp = 0.0_r8
    dq_tmp = 0.0_r8
 
+   ! GPU builds: the layer thicknesses read below are device-resident
+   ! (resident-physics-state); bring the host copies up to date.
+   call dycore_state_pdel_update_host()
+
    !Grab pointer to constituent array
    const_data_ptr => cam_constituents_array()
+   ! GPU builds: the constituents are device-resident (dycore_state_sync); the
+   ! conversion below changes the host copy, which the timestep_final phase
+   ! reads after this coupling, so the device copy is updated after it.
+   call constituents_update_host()
 
    !Convert wet mixing ratios to dry, which for CAM
    !configurations is only the water species:
@@ -417,10 +433,15 @@ subroutine p_d_coupling(cam_runtime_opts, phys_state, phys_tend, dyn_in, tl_f, t
 
       end do
    end do
+   call constituents_update_device()
 
    if (.not. allocated(q_prev)) then
       call endrun('p_d_coupling: q_prev not allocated')
    end if
+   ! GPU builds: the physics tendencies are device-resident
+   ! (resident-physics-state); this loop reads them on the host.
+   call physics_types_phys_tend_update_host()
+
    call t_startf('pd_copy')
    !$omp parallel do num_threads(max_num_threads) private (icol, ie, blk_ind, ilyr, m)
    do icol = 1, pcols
@@ -597,6 +618,8 @@ subroutine derived_phys_dry(cam_runtime_opts, phys_state, phys_tend)
    use static_energy,     only: update_dry_static_energy_run
    use qneg,              only: qneg_run
    use hycoef,            only: hyai, ps0
+   use dycore_state_sync, only: dycore_state_update_device, dycore_state_first_step_update_host
+   use dycore_state_sync, only: constituents_update_device
    use shr_vmath_mod,     only: shr_vmath_log
    use shr_kind_mod,      only: shr_kind_cx
    use vert_coord,        only: pver, pverp
@@ -839,6 +862,11 @@ subroutine derived_phys_dry(cam_runtime_opts, phys_state, phys_tend)
       end do
    end do
 
+   ! GPU builds: the physics state written above on the host is device-resident
+   ! (resident-physics-state); the schemes below run on the device copies.
+   call dycore_state_update_device()
+   call constituents_update_device()
+
    ! Ensure tracers are all greater than or equal to their
    ! minimum-allowed value:
    call qneg_run('D_P_COUPLING', pcols, pver, qmin_vals, &
@@ -856,6 +884,9 @@ subroutine derived_phys_dry(cam_runtime_opts, phys_state, phys_tend)
    call update_dry_static_energy_run(pver, gravit, phys_state%t, phys_state%zm,          &
                                      phys_state%phis, phys_state%dse, cpairv,            &
                                      errflg, errmsg)
+
+   ! GPU builds, first step only: host copies current for phys_timestep_init.
+   call dycore_state_first_step_update_host()
 
 end subroutine derived_phys_dry
 end module dp_coupling

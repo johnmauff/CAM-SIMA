@@ -276,6 +276,7 @@ CONTAINS
       use physics_types,  only: physics_types_tstep_init
       use physics_types,  only: physics_types_update_device
       use physics_inputs, only: physics_read_data
+      use dycore_state_sync, only: constituents_update_device, constituents_update_host
       use time_manager,   only: is_first_restart_step
       use time_manager,   only: get_nstep
       use cam_abortutils, only: endrun
@@ -307,6 +308,12 @@ CONTAINS
       use_init_variables = (.not. is_first_step()) .and.                      &
          (.not. is_first_restart_step())
 
+      ! GPU builds: physics_read_data writes part of the device-resident
+      ! constituent array on the host (dycore_state_sync)
+      if ((.not. use_init_variables) .or. is_null_dycore) then
+        call constituents_update_host()
+      end if
+
       ! Read physics data from IC file.  For the null dycore
       ! this should be done every timestep, but for all other
       ! dycores this should only be done at the first timestep:
@@ -323,6 +330,7 @@ CONTAINS
         ! GPU builds: device-resident physics variables get the values just
         ! read on the host (resident-physics-state)
         call physics_types_update_device()
+        call constituents_update_device()
       end if
 
       ! Initialize the physics time step
@@ -350,7 +358,6 @@ CONTAINS
    subroutine phys_run2()
       use cam_ccpp_cap,   only: cam_ccpp_physics_run
       use cam_abortutils, only: endrun
-      use physics_types,  only: physics_types_phys_tend_update_host
 
       ! Run after coupler group if it exists
       if (any('physics_after_coupler' == suite_parts)) then
@@ -360,9 +367,8 @@ CONTAINS
          end if
       end if
 
-      ! GPU builds: the physics-to-dynamics coupling reads the total physics
-      ! tendencies on the host (resident-physics-state)
-      call physics_types_phys_tend_update_host()
+      ! GPU builds: phys_tend stays on the device. Dycore couplings that read
+      ! it on the host (SE p_d_coupling) pull it themselves.
 
    end subroutine phys_run2
 
@@ -373,6 +379,7 @@ CONTAINS
       use cam_ccpp_cap,   only: cam_ccpp_physics_timestep_final
       use physics_inputs, only: physics_check_data
       use physics_types,  only: physics_types_update_host
+      use dycore_state_sync, only: constituents_update_host
 
       ! Subroutine inputs
       logical, intent(in) :: do_ncdata_check
@@ -396,6 +403,7 @@ CONTAINS
             ! GPU builds: the check reads the host copies of device-resident
             ! physics variables (resident-physics-state)
             call physics_types_update_host()
+            call constituents_update_host()
             call physics_check_data(ncdata_check, suite_names, data_frame,  &
                                     min_difference, min_relative_value,     &
                                     ncdata_check_err)
