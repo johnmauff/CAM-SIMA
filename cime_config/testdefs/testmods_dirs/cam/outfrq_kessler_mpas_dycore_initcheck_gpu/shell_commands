@@ -1,0 +1,19 @@
+# The Kessler GPU-dycore test with MPI rank 0 under compute-sanitizer initcheck,
+# to look for reads of uninitialized device memory (the GPU dycore is not
+# reproducible from run to run). The other ranks run normally. The report is
+# written to initcheck.rank0.log in the run directory; filter it for mpas_*.
+# NVCOMPILER_ACC_POOL_ALLOC=0 turns off the OpenACC pool allocator on rank 0,
+# else reused pool memory looks initialized to initcheck.
+cat > initcheck_rank0.sh <<'WRAPPER'
+#!/bin/bash
+exe=$1; shift
+rank=${PALS_RANKID:-${PMI_RANK:-${OMPI_COMM_WORLD_RANK:-0}}}
+if [ "$rank" = 0 ]; then
+  export NVCOMPILER_ACC_POOL_ALLOC=0
+  exec compute-sanitizer --tool initcheck --print-limit 0 --show-backtrace host \
+    --log-file initcheck.rank0.log "$exe" "$@"
+fi
+exec "$exe" "$@"
+WRAPPER
+chmod +x initcheck_rank0.sh
+./xmlchange run_exe='${CASEROOT}/initcheck_rank0.sh ${EXEROOT}/cesm.exe'

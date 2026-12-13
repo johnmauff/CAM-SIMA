@@ -1,0 +1,5 @@
+# The GPU test with MPAS's own dycore compiled with OpenACC as well,
+# which every OPENACC_GPU_OFFLOAD case now does
+# (cime/CIME/Tools/Makefile libmpas: rule: OPENACC_GPU_FLAGS plus
+# -DMPAS_OPENACC instead of -noacc). For debugging the dycore's device
+# residency (partially-present aborts); not yet part of aux_sima_gpu runs.

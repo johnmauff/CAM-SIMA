@@ -1,0 +1,17 @@
+# The Kessler GPU-dycore test with MPI rank 0 under compute-sanitizer racecheck,
+# to look for shared-memory data races (e.g. gang/worker private arrays placed in
+# shared memory): the GPU dycore gives different answers from run to run with the
+# same executable. The other ranks run normally. The report is written to
+# racecheck.rank0.log in the run directory; filter it for mpas_*.
+cat > racecheck_rank0.sh <<'WRAPPER'
+#!/bin/bash
+exe=$1; shift
+rank=${PALS_RANKID:-${PMI_RANK:-${OMPI_COMM_WORLD_RANK:-0}}}
+if [ "$rank" = 0 ]; then
+  exec compute-sanitizer --tool racecheck --racecheck-report hazard --print-limit 0 \
+    --show-backtrace device --log-file racecheck.rank0.log "$exe" "$@"
+fi
+exec "$exe" "$@"
+WRAPPER
+chmod +x racecheck_rank0.sh
+./xmlchange run_exe='${CASEROOT}/racecheck_rank0.sh ${EXEROOT}/cesm.exe'

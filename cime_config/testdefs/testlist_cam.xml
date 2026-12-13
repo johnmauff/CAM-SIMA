@@ -441,51 +441,6 @@
       <option name="comment">GPU test with the MPAS dycore on the GPU too (MPAS_DYCORE_GPU_OFFLOAD=TRUE), Kessler physics</option>
     </options>
   </test>
-  <test compset="FKESSLER" grid="mpasa480_mpasa480" name="SMS_Ln3" testmods="cam/outfrq_kessler_mpas_dycore_initcheck_gpu">
-    <machines>
-      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
-    </machines>
-    <options>
-      <option name="wallclock">00:30:00</option>
-      <option name="comment">Debugging: Kessler GPU-dycore test with rank 0 under compute-sanitizer initcheck (uninitialized device reads)</option>
-    </options>
-  </test>
-  <test compset="FKESSLER" grid="mpasa480_mpasa480" name="SMS_Ln3" testmods="cam/outfrq_kessler_mpas_dycore_racecheck_gpu">
-    <machines>
-      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
-    </machines>
-    <options>
-      <option name="wallclock">00:45:00</option>
-      <option name="comment">Debugging: Kessler GPU-dycore test with rank 0 under compute-sanitizer racecheck (shared-memory races)</option>
-    </options>
-  </test>
-  <test compset="FKESSLER" grid="mpasa480_mpasa480" name="SMS_Ln9" testmods="cam/outfrq_kessler_mpas_dycore_1rank_gpu">
-    <machines>
-      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
-    </machines>
-    <options>
-      <option name="wallclock">00:20:00</option>
-      <option name="comment">Debugging: Kessler GPU-dycore test on one MPI rank (MPI halo exchange vs in-kernel run-to-run differences)</option>
-    </options>
-  </test>
-  <test compset="FKESSLER" grid="mpasa480_mpasa480" name="SMS_Ln9" testmods="cam/outfrq_kessler_mpas_dycore_4rank_gpu">
-    <machines>
-      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
-    </machines>
-    <options>
-      <option name="wallclock">00:20:00</option>
-      <option name="comment">Debugging: Kessler GPU-dycore test on 4 MPI ranks, one per GPU (GPU sharing vs multi-rank run-to-run differences)</option>
-    </options>
-  </test>
-  <test compset="FKESSLER" grid="mpasa480_mpasa480" name="SMS_Ln3" testmods="cam/outfrq_kessler_mpas_dycore_initcheck_all_gpu">
-    <machines>
-      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
-    </machines>
-    <options>
-      <option name="wallclock">00:45:00</option>
-      <option name="comment">Debugging: Kessler GPU-dycore test with every rank under compute-sanitizer initcheck (uninitialized device reads)</option>
-    </options>
-  </test>
   <test compset="FKESSLER" grid="mpasa480_mpasa480" name="SMS_Ln9" testmods="cam/outfrq_kessler_mpas_scotch">
     <machines>
       <machine name="derecho" compiler="intel" category="aux_sima"/>
