@@ -432,6 +432,60 @@
       <option name="comment">GPU test for MPAS dycore (with Kessler physics)</option>
     </options>
   </test>
+  <test compset="FKESSLER" grid="mpasa480_mpasa480" name="SMS_Ln9" testmods="cam/outfrq_kessler_mpas_dycore_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:10:00</option>
+      <option name="comment">GPU test with the MPAS dycore on the GPU too (MPAS_DYCORE_GPU_OFFLOAD=TRUE), Kessler physics</option>
+    </options>
+  </test>
+  <test compset="FKESSLER" grid="mpasa480_mpasa480" name="SMS_Ln3" testmods="cam/outfrq_kessler_mpas_dycore_initcheck_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:30:00</option>
+      <option name="comment">Debugging: Kessler GPU-dycore test with rank 0 under compute-sanitizer initcheck (uninitialized device reads)</option>
+    </options>
+  </test>
+  <test compset="FKESSLER" grid="mpasa480_mpasa480" name="SMS_Ln3" testmods="cam/outfrq_kessler_mpas_dycore_racecheck_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:45:00</option>
+      <option name="comment">Debugging: Kessler GPU-dycore test with rank 0 under compute-sanitizer racecheck (shared-memory races)</option>
+    </options>
+  </test>
+  <test compset="FKESSLER" grid="mpasa480_mpasa480" name="SMS_Ln9" testmods="cam/outfrq_kessler_mpas_dycore_1rank_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:20:00</option>
+      <option name="comment">Debugging: Kessler GPU-dycore test on one MPI rank (MPI halo exchange vs in-kernel run-to-run differences)</option>
+    </options>
+  </test>
+  <test compset="FKESSLER" grid="mpasa480_mpasa480" name="SMS_Ln9" testmods="cam/outfrq_kessler_mpas_dycore_4rank_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:20:00</option>
+      <option name="comment">Debugging: Kessler GPU-dycore test on 4 MPI ranks, one per GPU (GPU sharing vs multi-rank run-to-run differences)</option>
+    </options>
+  </test>
+  <test compset="FKESSLER" grid="mpasa480_mpasa480" name="SMS_Ln3" testmods="cam/outfrq_kessler_mpas_dycore_initcheck_all_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:45:00</option>
+      <option name="comment">Debugging: Kessler GPU-dycore test with every rank under compute-sanitizer initcheck (uninitialized device reads)</option>
+    </options>
+  </test>
   <test compset="FKESSLER" grid="mpasa480_mpasa480" name="SMS_Ln9" testmods="cam/outfrq_kessler_mpas_scotch">
     <machines>
       <machine name="derecho" compiler="intel" category="aux_sima"/>
@@ -871,6 +925,24 @@
       <option name="comment">Convection-permitting (QP_MPASCP) aquaplanet performance, MPAS 120 km, analytic ICs, L58, one GPU node (24 ranks, 6 per A100)</option>
     </options>
   </test>
+  <test compset="QP_MPASCP" grid="mpasa60_mpasa60" name="SMS_Ld1" testmods="cam/perf_analy_ic_mpascp_derecho">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="sima_perf"/>
+    </machines>
+    <options>
+      <option name="wallclock">01:00:00</option>
+      <option name="comment">Convection-permitting (QP_MPASCP) aquaplanet performance, MPAS 60 km (163,842 columns), analytic ICs, L58, 512 CPU ranks (4 nodes)</option>
+    </options>
+  </test>
+  <test compset="QP_MPASCP" grid="mpasa60_mpasa60" name="SMS_Ld1" testmods="cam/perf_analy_ic_mpascp_derecho_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="sima_perf"/>
+    </machines>
+    <options>
+      <option name="wallclock">01:00:00</option>
+      <option name="comment">Convection-permitting (QP_MPASCP) aquaplanet performance, MPAS 60 km (163,842 columns), analytic ICs, L58, one GPU node (ranks set by /cam-sima-perf ntasks=)</option>
+    </options>
+  </test>
 
   <test compset="FHIST_C4" grid="ne3pg3_ne3pg3_mt233" name="SMS_D_Ln9" testmods="cam/outfrq_se_cam4">
     <machines>
@@ -1072,6 +1144,24 @@
     <options>
       <option name="wallclock">00:20:00</option>
       <option name="comment">GPU version, compared with its nvhpc CPU test (24 ranks): Aquaplanet MPASCP test with MPAS dycore at 480 km resolution</option>
+    </options>
+  </test>
+  <test compset="QP_MPASCP" grid="mpasa480_mpasa480" name="SMS_Ln9" testmods="cam/outfrq_analy_ic_mpascp_dycore_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:20:00</option>
+      <option name="comment">GPU version with the MPAS dycore on the GPU too (MPAS_DYCORE_GPU_OFFLOAD=TRUE): Aquaplanet MPASCP test with MPAS dycore at 480 km resolution</option>
+    </options>
+  </test>
+  <test compset="QP_MPASCP" grid="mpasa480_mpasa480" name="SMS_D_Ln9" testmods="cam/outfrq_analy_ic_mpascp_dycore_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:20:00</option>
+      <option name="comment">GPU version with the MPAS dycore on the GPU too (MPAS_DYCORE_GPU_OFFLOAD=TRUE): Aquaplanet MPASCP test with MPAS dycore at 480 km resolution in debug mode</option>
     </options>
   </test>
 
