@@ -30,6 +30,7 @@ module tracer_data
   public :: trfld, input3d, input2d, trfile
   public :: trcdata_init
   public :: advance_trcdata
+  public :: trcdata_fields_to_host
   public :: get_fld_data
   public :: get_fld_ndx
   public :: write_trc_restart
@@ -500,6 +501,16 @@ contains
                             file=__FILE__, line=__LINE__, errmsg=errmsg)
       end if
 
+      ! GPU builds: the interpolated field lives on the device (current there
+      ! after every advance_trcdata; host readers call trcdata_fields_to_host),
+      ! and so do the two records it is interpolated from (updated after every
+      ! host write to them).
+      call acc_create_2d(flds(f)%data, size(flds(f)%data, 1), size(flds(f)%data, 2))
+      call acc_create_2d(flds(f)%input(1)%data, size(flds(f)%input(1)%data, 1), &
+                         size(flds(f)%input(1)%data, 2))
+      call acc_create_2d(flds(f)%input(2)%data, size(flds(f)%input(2)%data, 1), &
+                         size(flds(f)%input(2)%data, 2))
+
       if (file%zonal_ave) then
         ierr = pio_inq_vardimid(file%curr_fileid, flds(f)%var_id, dimids(1:3))
         do did = 1, 3
@@ -821,6 +832,15 @@ contains
 
       file%initialized = .true.
 
+    end if
+
+    ! GPU builds: the state may be current on the device only. The device path
+    ! (interp_on_device) reads pmid there; any other path reads the host copies.
+    if (.not. all_fields_on_device(flds, file)) then
+      !$acc update self(pmid, pint, phis) if_present
+      if (file%alt_data) then
+        !$acc update self(zi) if_present
+      end if
     end if
 
     ! need to interpolate the data, regardless
@@ -1409,6 +1429,9 @@ contains
 
     end do
 
+    ! GPU builds: the device copies of the records just read.
+    call records_to_device(flds)
+
   end subroutine read_next_trcdata
 
 !------------------------------------------------------------------------
@@ -1816,6 +1839,9 @@ contains
         flds(f)%input(2)%data(:ncol, :) = fact1*flds(f)%input(2)%data(:ncol, :) + fact2*flds(f)%input(4)%data(:ncol, :)
       end do
 
+      ! GPU builds: records 1 and 2 changed on the host.
+      call records_to_device(flds)
+
     end if
     !-------------------------------------------------------------------------
     !       If file%interp_recs=1 then no time interpolation -- set
@@ -1849,6 +1875,33 @@ contains
     end if
 
     fld_loop: do f = 1, nflds
+
+#ifdef _OPENACC
+      if (interp_on_device(flds(f), file)) then
+        ! Time and vertical interpolation on the device, from the device copies
+        ! of the records into the device copy of the field (no host copy).
+        if (file%has_ps) then
+          if (fact2 == 0) then
+            ps(:ncol) = fact1*file%ps_in(nm)%data(:ncol)
+          else
+            ps(:ncol) = fact1*file%ps_in(nm)%data(:ncol) + fact2*file%ps_in(np)%data(:ncol)
+          end if
+          call interp_time_vert_device(ncol, size(flds(f)%input(nm)%data, 1), file%nlev, pver, &
+                                       size(flds(f)%data, 1), fact1, fact2, .true., file%p0, &
+                                       file%hyam, file%hybm, ps, &
+                                       flds(f)%input(nm)%data, flds(f)%input(np)%data, &
+                                       pmid, flds(f)%data)
+        else
+          ps(:ncol) = 0._r8
+          call interp_time_vert_device(ncol, size(flds(f)%input(nm)%data, 1), file%nlev, pver, &
+                                       size(flds(f)%data, 1), fact1, fact2, .false., file%p0, &
+                                       file%levs, file%levs, ps, &
+                                       flds(f)%input(nm)%data, flds(f)%input(np)%data, &
+                                       pmid, flds(f)%data)
+        end if
+        cycle fld_loop
+      end if
+#endif
 
       if (file%alt_data) then
         if (fact2 == 0) then  ! This needed as %data is not set if fact2=0 (and lahey compiler core dumps)
@@ -1918,6 +1971,10 @@ contains
         end if
 
       end if
+
+      ! GPU builds: this field was computed on the host; its consumers read the
+      ! device copy.
+      call acc_update_device_2d(flds(f)%data, size(flds(f)%data, 1), size(flds(f)%data, 2))
 
     end do fld_loop
 
@@ -2762,5 +2819,179 @@ contains
     end do
 
   end subroutine findplb
+
+  !--------------------------------------------------------------------------
+  ! GPU residency (gpu-trcdata-interp). In OpenACC builds the interpolated
+  ! fields live on the device: advance_trcdata leaves them current there,
+  ! computed by interp_time_vert_device on the vert_interp path and copied up
+  ! after the host computation on every other path. Consumers that read a
+  ! field on the host call trcdata_fields_to_host first. Without OpenACC the
+  ! directives are comments and these routines do nothing.
+  !--------------------------------------------------------------------------
+
+  !> Host copies of all fields from their device copies, for consumers that
+  !> read the interpolated fields on the host (after advance_trcdata).
+  subroutine trcdata_fields_to_host(flds)
+    type(trfld), intent(inout) :: flds(:)
+
+    integer :: f
+
+    do f = 1, size(flds)
+      if (allocated(flds(f)%data)) then
+        call acc_update_self_2d(flds(f)%data, size(flds(f)%data, 1), size(flds(f)%data, 2))
+      end if
+    end do
+  end subroutine trcdata_fields_to_host
+
+  !> True if the field is interpolated on the device in OpenACC builds: the
+  !> 3-D pressure-level path (time interpolation + vert_interp). The other paths
+  !> (altitude levels, column-conserving, top boundary/layer, surface fields,
+  !> single-level files) run on the host.
+  pure logical function interp_on_device(fld, file)
+    type(trfld),  intent(in) :: fld
+    type(trfile), intent(in) :: file
+
+    interp_on_device = .not. (file%alt_data .or. fld%srf_fld .or. file%top_bndry .or. &
+                              file%top_layer .or. file%conserve_column) .and. file%nlev > 1
+  end function interp_on_device
+
+  !> True if every field of the file is interpolated on the device (so the host
+  !> copies of the model state are not read).
+  pure logical function all_fields_on_device(flds, file)
+    type(trfld),  intent(in) :: flds(:)
+    type(trfile), intent(in) :: file
+
+    integer :: f
+
+#ifdef _OPENACC
+    all_fields_on_device = .true.
+    do f = 1, size(flds)
+      all_fields_on_device = all_fields_on_device .and. interp_on_device(flds(f), file)
+    end do
+#else
+    all_fields_on_device = .false.
+#endif
+  end function all_fields_on_device
+
+  !> Device copies of the two records the fields are interpolated from.
+  subroutine records_to_device(flds)
+    type(trfld), intent(inout) :: flds(:)
+
+    integer :: f, i
+
+    do f = 1, size(flds)
+      do i = 1, 2
+        if (allocated(flds(f)%input(i)%data)) then
+          call acc_update_device_2d(flds(f)%input(i)%data, size(flds(f)%input(i)%data, 1), &
+                                    size(flds(f)%input(i)%data, 2))
+        end if
+      end do
+    end do
+  end subroutine records_to_device
+
+  ! Data directives on plain explicit-shape arrays (never on derived-type
+  ! components in device code); a directive on a dummy maps the actual's memory.
+  subroutine acc_create_2d(a, n1, n2)
+    integer,  intent(in) :: n1, n2
+    real(r8), intent(in) :: a(n1, n2)
+
+    !$acc enter data create(a)
+  end subroutine acc_create_2d
+
+  subroutine acc_update_device_2d(a, n1, n2)
+    integer,  intent(in) :: n1, n2
+    real(r8), intent(in) :: a(n1, n2)
+
+    !$acc update device(a) if_present
+  end subroutine acc_update_device_2d
+
+  subroutine acc_update_self_2d(a, n1, n2)
+    integer,  intent(in)    :: n1, n2
+    real(r8), intent(inout) :: a(n1, n2)
+
+    !$acc update self(a) if_present
+  end subroutine acc_update_self_2d
+
+  !> interpolate_trcdata's 3-D pressure-level path on the device: time
+  !> interpolation of the two records, then vert_interp, for one field. One
+  !> thread per column, levels in sequence. Same expressions in the same order
+  !> as the host path (bit-for-bit), computed point by point instead of into
+  !> datain/pin work arrays (no device automatic arrays).
+  !> The bracketing level search scans all file levels; vert_interp scans from
+  !> the smallest bracket index of all columns at the previous model level. With
+  !> pressure increasing downward in every column the bracket index does not
+  !> decrease with k, so both find the same (unique) bracket.
+  subroutine interp_time_vert_device(ncol, ldi, nlev, pver, ldo, fact1, fact2, has_ps, p0, &
+                                     pa, pb, ps, in_m, in_p, pmid, dataout)
+    use ccpp_kinds, only: kind_phys
+
+    integer,  intent(in)    :: ncol, ldi, nlev, pver, ldo
+    real(r8), intent(in)    :: fact1, fact2   ! time interpolation weights
+    logical,  intent(in)    :: has_ps         ! hybrid levels from ps, else fixed levels
+    real(r8), intent(in)    :: p0
+    real(r8), intent(in)    :: pa(nlev)       ! hyam (has_ps) or levs
+    real(r8), intent(in)    :: pb(nlev)       ! hybm (has_ps); unused otherwise
+    real(r8), intent(in)    :: ps(ncol)       ! time-interpolated surface pressure (has_ps)
+    real(r8), intent(in)    :: in_m(ldi, nlev), in_p(ldi, nlev)
+    real(kind_phys), intent(in) :: pmid(ncol, pver) ! model pressure (device)
+    real(r8), intent(inout) :: dataout(ldo, pver)
+
+    integer  :: i, k, kk, kupper
+    real(r8) :: pin_1, pin_n, dpu, dpl
+
+    !$acc parallel loop gang vector present(in_m, in_p, pmid, dataout) copyin(pa, pb, ps) &
+    !$acc   private(kupper, pin_1, pin_n, dpu, dpl)
+    do i = 1, ncol
+      kupper = 1
+      pin_1 = pin_value(has_ps, p0, pa(1), pb(1), ps(i))
+      pin_n = pin_value(has_ps, p0, pa(nlev), pb(nlev), ps(i))
+      !$acc loop seq
+      do k = 1, pver
+        !$acc loop seq
+        do kk = 1, nlev - 1
+          if (pin_value(has_ps, p0, pa(kk), pb(kk), ps(i)) < pmid(i, k) .and. &
+              pmid(i, k) <= pin_value(has_ps, p0, pa(kk + 1), pb(kk + 1), ps(i))) then
+            kupper = kk
+          end if
+        end do
+        if (pmid(i, k) < pin_1) then
+          dataout(i, k) = din_value(fact1, fact2, in_m(i, 1), in_p(i, 1))*pmid(i, k)/pin_1
+        else if (pmid(i, k) > pin_n) then
+          dataout(i, k) = din_value(fact1, fact2, in_m(i, nlev), in_p(i, nlev))
+        else
+          dpu = pmid(i, k) - pin_value(has_ps, p0, pa(kupper), pb(kupper), ps(i))
+          dpl = pin_value(has_ps, p0, pa(kupper + 1), pb(kupper + 1), ps(i)) - pmid(i, k)
+          dataout(i, k) = (din_value(fact1, fact2, in_m(i, kupper), in_p(i, kupper))*dpl + &
+                           din_value(fact1, fact2, in_m(i, kupper + 1), in_p(i, kupper + 1))*dpu) &
+                          /(dpl + dpu)
+        end if
+      end do
+    end do
+  end subroutine interp_time_vert_device
+
+  !> Input pressure of one file level: p0*hyam + ps*hybm (hybrid) or the level.
+  pure real(r8) function pin_value(has_ps, p0, a, b, psi)
+    !$acc routine seq
+    logical,  intent(in) :: has_ps
+    real(r8), intent(in) :: p0, a, b, psi
+
+    if (has_ps) then
+      pin_value = p0*a + psi*b
+    else
+      pin_value = a
+    end if
+  end function pin_value
+
+  !> Time-interpolated record value, as datain in interpolate_trcdata.
+  pure real(r8) function din_value(fact1, fact2, xm, xp)
+    !$acc routine seq
+    real(r8), intent(in) :: fact1, fact2, xm, xp
+
+    if (fact2 == 0) then
+      din_value = fact1*xm
+    else
+      din_value = fact1*xm + fact2*xp
+    end if
+  end function din_value
 
 end module tracer_data
