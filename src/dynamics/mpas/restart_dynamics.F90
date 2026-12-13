@@ -40,6 +40,9 @@ subroutine write_restart_dynamics(File, dyn_out)
    type(dyn_export_t), intent(in)  :: dyn_out
    !----------------------------------------------------------------------------
 
+   ! GPU builds: the dynamical states stay on the device between dycore calls.
+   call mpas_dynamical_core % update_state_host()
+
    call mpas_dynamical_core % read_write_stream(File, 'w', 'invariant+restart+input')
 
 end subroutine write_restart_dynamics

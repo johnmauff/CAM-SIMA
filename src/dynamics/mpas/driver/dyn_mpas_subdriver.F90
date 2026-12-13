@@ -113,12 +113,17 @@ module dyn_mpas_subdriver
         procedure, pass :: init_stream_with_pool => dyn_mpas_init_stream_with_pool
         procedure, pass :: check_variable_status => dyn_mpas_check_variable_status
         procedure, pass, public :: exchange_halo => dyn_mpas_exchange_halo
+        procedure, pass, public :: exchange_halo_group => dyn_mpas_exchange_halo_group
         procedure, pass, public :: compute_unit_vector => dyn_mpas_compute_unit_vector
         procedure, pass, public :: compute_edge_wind => dyn_mpas_compute_edge_wind
         procedure, pass, public :: compute_cell_relative_vorticity => dyn_mpas_compute_cell_relative_vorticity
         procedure, pass, public :: init_phase4 => dyn_mpas_init_phase4
         procedure, pass, public :: run => dyn_mpas_run
         procedure, pass, public :: final => dyn_mpas_final
+        procedure, pass, public :: update_variable => dyn_mpas_update_variable
+        procedure, pass, public :: update_state_host => dyn_mpas_update_state_host
+        procedure, pass, public :: state_to_device => dyn_mpas_state_to_device
+        procedure, pass, public :: state_on_device => dyn_mpas_state_on_device
 
         ! Accessor procedures for users to access the internal states of MPAS dynamical core.
 
@@ -2776,6 +2781,90 @@ contains
     end subroutine dyn_mpas_exchange_halo
 
     !-------------------------------------------------------------------------------
+    ! subroutine dyn_mpas_exchange_halo_group
+    !
+    !> summary: Update the halo layers of the fields in the named halo exchange group.
+    !>
+    !> The group (see `atm_build_halo_groups`) holds the fields `field_names` of
+    !> MPAS pool `pool_name`, at time level `time_level` (default 1). Once the MPAS
+    !> state is on the device (GPU builds), the exchange works on the device copies:
+    !> with GPU-aware MPI (`config_gpu_aware_mpi`) directly, otherwise through the
+    !> host copies, as `atm_srk3` does. Before that, and in CPU builds, it calls
+    !> `dyn_mpas_exchange_halo` for each field, as before.
+    !
+    !-------------------------------------------------------------------------------
+    subroutine dyn_mpas_exchange_halo_group(self, group_name, pool_name, field_names, time_level)
+        ! Module(s) from MPAS.
+        use atm_time_integration, only: mpas_atm_dynamics_state_on_device, mpas_atm_dynamics_update_field
+        use dyn_mpas_procedures, only: stringify
+        use mpas_atm_halos, only: exchange_halo_group
+
+        class(mpas_dynamical_core_type), intent(in) :: self
+        character(*), intent(in) :: group_name
+        character(*), intent(in) :: pool_name
+        character(*), intent(in) :: field_names(:)
+        integer, optional, intent(in) :: time_level
+
+        character(*), parameter :: subname = 'dyn_mpas_subdriver::dyn_mpas_exchange_halo_group'
+        integer :: i
+        integer :: ierr
+        integer :: tl
+        logical :: gpu_aware_mpi
+        logical, pointer :: config_gpu_aware_mpi
+
+        call self % debug_print(log_level_debug, subname // ' entered')
+
+        if (.not. mpas_atm_dynamics_state_on_device()) then
+            do i = 1, size(field_names)
+                call self % exchange_halo(trim(field_names(i)))
+            end do
+
+            call self % debug_print(log_level_debug, subname // ' completed')
+
+            return
+        end if
+
+        tl = 1
+
+        if (present(time_level)) then
+            tl = time_level
+        end if
+
+        nullify(config_gpu_aware_mpi)
+
+        call self % get_variable_pointer(config_gpu_aware_mpi, 'cfg', 'config_gpu_aware_mpi')
+
+        gpu_aware_mpi = config_gpu_aware_mpi
+
+        nullify(config_gpu_aware_mpi)
+
+        call self % debug_print(log_level_info, 'Exchanging halo layers for group "' // trim(group_name) // '"')
+
+        if (.not. gpu_aware_mpi) then
+            do i = 1, size(field_names)
+                call mpas_atm_dynamics_update_field(self % domain_ptr, pool_name, trim(field_names(i)), .true., tl)
+            end do
+        end if
+
+        ierr = 0
+
+        call exchange_halo_group(self % domain_ptr, group_name, gpu_aware_mpi, ierr)
+
+        if (ierr /= 0) then
+            call self % model_error('Failed to exchange halo layers for group "' // trim(group_name) // &
+                '" with error code ' // stringify([ierr]), subname, __LINE__)
+        end if
+
+        if (.not. gpu_aware_mpi) then
+            do i = 1, size(field_names)
+                call mpas_atm_dynamics_update_field(self % domain_ptr, pool_name, trim(field_names(i)), .false., tl)
+            end do
+        end if
+
+        call self % debug_print(log_level_debug, subname // ' completed')
+    end subroutine dyn_mpas_exchange_halo_group
+
+    !-------------------------------------------------------------------------------
     ! subroutine dyn_mpas_compute_unit_vector
     !
     !> summary: Compute local east, north, and edge-normal unit vectors.
@@ -2885,11 +2974,16 @@ contains
     !
     !-------------------------------------------------------------------------------
     subroutine dyn_mpas_compute_edge_wind(self, wind_tendency)
+        ! Module(s) from MPAS.
+        use atm_time_integration, only: mpas_atm_dynamics_state_on_device
+
         class(mpas_dynamical_core_type), intent(in) :: self
         logical, intent(in) :: wind_tendency
 
         character(*), parameter :: subname = 'dyn_mpas_subdriver::dyn_mpas_compute_edge_wind'
-        integer :: cell1, cell2, i
+        integer :: cell1, cell2, i, k
+        integer :: nedges_local, nlev        ! Local values for device code.
+        logical :: on_device
         integer, pointer :: cellsonedge(:, :)
         integer, pointer :: nedges
         real(rkind), pointer :: east(:, :), north(:, :)
@@ -2909,10 +3003,13 @@ contains
 
         nullify(uedge)
 
+        ! GPU builds: the wind tendencies are on the device once the MPAS state is (computed there).
+        on_device = wind_tendency .and. mpas_atm_dynamics_state_on_device()
+
         ! Make sure halo layers are up-to-date before computation.
         if (wind_tendency) then
-            call self % exchange_halo('tend_uzonal')
-            call self % exchange_halo('tend_umerid')
+            call self % exchange_halo_group('cam:tend_uzonal,tend_umerid', 'tend_physics', &
+                [character(len=16) :: 'tend_uzonal', 'tend_umerid'])
         else
             call self % exchange_halo('uReconstructZonal')
             call self % exchange_halo('uReconstructMeridional')
@@ -2947,22 +3044,29 @@ contains
             call self % debug_print(log_level_info, 'Computing edge-normal wind vectors')
         end if
 
-        do i = 1, nedges
-            cell1 = cellsonedge(1, i)
-            cell2 = cellsonedge(2, i)
+        nedges_local = nedges
+        nlev = size(uedge, 1)
 
-            uedge(:, i) = ucellzonal(:, cell1) * 0.5_rkind * (edgenormalvectors(1, i) * east(1, cell1)  + &
-                                                              edgenormalvectors(2, i) * east(2, cell1)  + &
-                                                              edgenormalvectors(3, i) * east(3, cell1)) + &
-                          ucellmeridional(:, cell1) * 0.5_rkind * (edgenormalvectors(1, i) * north(1, cell1)  + &
-                                                                   edgenormalvectors(2, i) * north(2, cell1)  + &
-                                                                   edgenormalvectors(3, i) * north(3, cell1)) + &
-                          ucellzonal(:, cell2) * 0.5_rkind * (edgenormalvectors(1, i) * east(1, cell2)  + &
-                                                              edgenormalvectors(2, i) * east(2, cell2)  + &
-                                                              edgenormalvectors(3, i) * east(3, cell2)) + &
-                          ucellmeridional(:, cell2) * 0.5_rkind * (edgenormalvectors(1, i) * north(1, cell2)  + &
-                                                                   edgenormalvectors(2, i) * north(2, cell2)  + &
-                                                                   edgenormalvectors(3, i) * north(3, cell2))
+        ! Each point is computed exactly as by the former array expression over `k`.
+        !$acc parallel loop gang vector collapse(2) if(on_device) default(present) private(cell1, cell2)
+        do i = 1, nedges_local
+            do k = 1, nlev
+                cell1 = cellsonedge(1, i)
+                cell2 = cellsonedge(2, i)
+
+                uedge(k, i) = ucellzonal(k, cell1) * 0.5_rkind * (edgenormalvectors(1, i) * east(1, cell1)  + &
+                                                                  edgenormalvectors(2, i) * east(2, cell1)  + &
+                                                                  edgenormalvectors(3, i) * east(3, cell1)) + &
+                              ucellmeridional(k, cell1) * 0.5_rkind * (edgenormalvectors(1, i) * north(1, cell1)  + &
+                                                                       edgenormalvectors(2, i) * north(2, cell1)  + &
+                                                                       edgenormalvectors(3, i) * north(3, cell1)) + &
+                              ucellzonal(k, cell2) * 0.5_rkind * (edgenormalvectors(1, i) * east(1, cell2)  + &
+                                                                  edgenormalvectors(2, i) * east(2, cell2)  + &
+                                                                  edgenormalvectors(3, i) * east(3, cell2)) + &
+                              ucellmeridional(k, cell2) * 0.5_rkind * (edgenormalvectors(1, i) * north(1, cell2)  + &
+                                                                       edgenormalvectors(2, i) * north(2, cell2)  + &
+                                                                       edgenormalvectors(3, i) * north(3, cell2))
+            end do
         end do
 
         nullify(nedges)
@@ -2977,7 +3081,7 @@ contains
 
         ! Make sure halo layers are up-to-date after computation.
         if (wind_tendency) then
-            call self % exchange_halo('tend_ru_physics')
+            call self % exchange_halo_group('cam:tend_ru_physics', 'tend_physics', ['tend_ru_physics'])
         else
             call self % exchange_halo('u')
         end if
@@ -3332,6 +3436,94 @@ contains
     end subroutine dyn_mpas_init_phase4
 
     !-------------------------------------------------------------------------------
+    ! subroutine dyn_mpas_update_variable
+    !
+    !> summary: Update the host or the device copy of an MPAS variable.
+    !>
+    !> In GPU builds, the dynamical states stay on the device between calls to
+    !> `dyn_mpas_run`. Host code that reads (`direction = 'host'`) or writes
+    !> (`direction = 'device'`) one of them in between calls this. It is a no-op in
+    !> CPU builds, before the first call to `dyn_mpas_run` and for variables that are
+    !> not on the device.
+    !
+    !-------------------------------------------------------------------------------
+    subroutine dyn_mpas_update_variable(self, pool_name, variable_name, direction, time_level)
+        ! Module(s) from MPAS.
+        use atm_time_integration, only: mpas_atm_dynamics_update_field
+
+        class(mpas_dynamical_core_type), intent(in) :: self
+        character(*), intent(in) :: pool_name
+        character(*), intent(in) :: variable_name
+        character(*), intent(in) :: direction
+        integer, optional, intent(in) :: time_level
+
+        character(*), parameter :: subname = 'dyn_mpas_subdriver::dyn_mpas_update_variable'
+
+        select case (trim(adjustl(direction)))
+            case ('host')
+                call mpas_atm_dynamics_update_field(self % domain_ptr, pool_name, variable_name, .true., time_level)
+            case ('device')
+                call mpas_atm_dynamics_update_field(self % domain_ptr, pool_name, variable_name, .false., time_level)
+            case default
+                call self % model_error('Unsupported direction "' // trim(adjustl(direction)) // '"', subname, __LINE__)
+        end select
+    end subroutine dyn_mpas_update_variable
+
+    !-------------------------------------------------------------------------------
+    ! subroutine dyn_mpas_update_state_host
+    !
+    !> summary: Update the host copies of all device-resident MPAS variables.
+    !>
+    !> Before host code reads the whole dynamical state (restart writes, variable
+    !> dumps). A no-op in CPU builds and before the first call to `dyn_mpas_run`.
+    !
+    !-------------------------------------------------------------------------------
+    subroutine dyn_mpas_update_state_host(self)
+        ! Module(s) from MPAS.
+        use atm_time_integration, only: mpas_atm_dynamics_state_update_host
+
+        class(mpas_dynamical_core_type), intent(in) :: self
+
+        call mpas_atm_dynamics_state_update_host(self % domain_ptr)
+    end subroutine dyn_mpas_update_state_host
+
+    !-------------------------------------------------------------------------------
+    ! subroutine dyn_mpas_state_to_device
+    !
+    !> summary: Copy the MPAS variables that stay on the device to the device now.
+    !>
+    !> Called once the initial dynamical state is complete on the host, so that the
+    !> dynamics-physics coupling can work on the device copies from the first time step
+    !> on. A no-op in CPU builds and when the variables are on the device already.
+    !
+    !-------------------------------------------------------------------------------
+    subroutine dyn_mpas_state_to_device(self)
+        ! Module(s) from MPAS.
+        use atm_time_integration, only: mpas_atm_dynamics_state_to_device
+
+        class(mpas_dynamical_core_type), intent(in) :: self
+
+        call mpas_atm_dynamics_state_to_device(self % domain_ptr)
+    end subroutine dyn_mpas_state_to_device
+
+    !-------------------------------------------------------------------------------
+    ! function dyn_mpas_state_on_device
+    !
+    !> summary: Whether the MPAS variables that stay on the device are there.
+    !>
+    !> Always `.false.` in CPU builds.
+    !
+    !-------------------------------------------------------------------------------
+    logical function dyn_mpas_state_on_device(self)
+        ! Module(s) from MPAS.
+        use atm_time_integration, only: mpas_atm_dynamics_state_on_device
+
+        class(mpas_dynamical_core_type), intent(in) :: self
+
+        dyn_mpas_state_on_device = mpas_atm_dynamics_state_on_device()
+    end function dyn_mpas_state_on_device
+
+    !-------------------------------------------------------------------------------
     ! subroutine dyn_mpas_run
     !
     !> summary: Integrate the dynamical states with time.
@@ -3465,7 +3657,7 @@ contains
     !-------------------------------------------------------------------------------
     subroutine dyn_mpas_final(self)
         ! Module(s) from MPAS.
-        use atm_time_integration, only: mpas_atm_dynamics_finalize
+        use atm_time_integration, only: mpas_atm_dynamics_finalize, mpas_atm_dynamics_state_off_device
         use mpas_atm_halos, only: atm_destroy_halo_groups, exchange_halo_group
         use mpas_atm_threading, only: mpas_atm_threading_finalize
         use mpas_decomp, only: mpas_decomp_destroy_decomp_list
@@ -3494,6 +3686,10 @@ contains
         call self % get_pool_pointer(mpas_pool, 'all')
 
         ! First, wind down MPAS dynamical core by calling its own finalization procedures.
+
+        ! GPU builds: delete the device copies of the device-resident variables first, while their
+        ! host arrays (including the scratch fields below) are still allocated.
+        call mpas_atm_dynamics_state_off_device(self % domain_ptr)
 
         ! Some additional "scratch" fields are needed for interoperability with CAM-SIMA, but they are not finalized by
         ! `mpas_atm_dynamics_finalize`. Finalize them below.

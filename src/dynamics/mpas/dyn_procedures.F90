@@ -45,6 +45,7 @@ contains
     !> (KCW, 2025-07-10)
     pure elemental function p_by_equation_of_state(constant_r, rho, t) result(p)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: constant_r, rho, t
         real(real64) :: p
@@ -58,6 +59,7 @@ contains
     !> (KCW, 2025-07-10)
     pure elemental function rho_by_equation_of_state(constant_r, p, t) result(rho)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: constant_r, p, t
         real(real64) :: rho
@@ -71,6 +73,7 @@ contains
     !> (KCW, 2025-07-10)
     pure elemental function t_by_equation_of_state(constant_r, p, rho) result(t)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: constant_r, p, rho
         real(real64) :: t
@@ -82,6 +85,7 @@ contains
     !> (KCW, 2025-07-10)
     pure elemental function exner_function_of_cpd_p0_rd_p(constant_cpd, constant_p0, constant_rd, p) result(pi)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: constant_cpd, constant_p0, constant_rd, p
         real(real64) :: pi
@@ -93,6 +97,7 @@ contains
     !> (KCW, 2025-08-16)
     pure elemental function exner_function_of_kappa_p0_p(constant_kappa, constant_p0, p) result(pi)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: constant_kappa, constant_p0, p
         real(real64) :: pi
@@ -105,6 +110,7 @@ contains
     !> (KCW, 2025-07-10)
     pure elemental function dp_by_hydrostatic_equation(constant_g, rho, dz) result(dp)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: constant_g, rho, dz
         real(real64) :: dp
@@ -122,6 +128,7 @@ contains
     !> (KCW, 2024-07-02)
     pure elemental function p_by_hypsometric_equation(constant_g, constant_rd, p1, z1, tv, z2) result(p2)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: constant_g, constant_rd, p1, z1, tv, z2
         real(real64) :: p2
@@ -138,6 +145,7 @@ contains
     !> (KCW, 2025-07-14)
     pure elemental function t_by_poisson_equation(constant_cpd, constant_p0, constant_rd, theta, p) result(t)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: constant_cpd, constant_p0, constant_rd, theta, p
         real(real64) :: t
@@ -154,6 +162,7 @@ contains
     !> (KCW, 2024-07-02)
     pure elemental function theta_by_poisson_equation(constant_cpd, constant_p0, constant_rd, t, p) result(theta)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: constant_cpd, constant_p0, constant_rd, t, p
         real(real64) :: theta
@@ -166,6 +175,7 @@ contains
     !> (KCW, 2025-07-10)
     pure elemental function omega_of_w_rho(constant_g, w, rho) result(omega)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: constant_g, w, rho
         real(real64) :: omega
@@ -178,6 +188,7 @@ contains
     !> (KCW, 2025-07-10)
     pure elemental function w_of_omega_rho(constant_g, omega, rho) result(w)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: constant_g, omega, rho
         real(real64) :: w
@@ -190,6 +201,7 @@ contains
     !> (KCW, 2025-07-21)
     pure elemental function qv_of_sh(sh) result(qv)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: sh
         real(real64) :: qv
@@ -202,6 +214,7 @@ contains
     !> (KCW, 2025-07-21)
     pure elemental function sh_of_qv(qv) result(sh)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: qv
         real(real64) :: sh
@@ -218,6 +231,7 @@ contains
     !> (KCW, 2024-09-13)
     pure elemental function t_of_theta_rhod_qv(constant_cpd, constant_p0, constant_rd, constant_rv, theta, rhod, qv) result(t)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: constant_cpd, constant_p0, constant_rd, constant_rv, theta, rhod, qv
         real(real64) :: t
@@ -256,6 +270,7 @@ contains
     !> (KCW, 2024-09-13)
     pure elemental function theta_of_t_rhod_qv(constant_cpd, constant_p0, constant_rd, constant_rv, t, rhod, qv) result(theta)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: constant_cpd, constant_p0, constant_rd, constant_rv, t, rhod, qv
         real(real64) :: theta
@@ -293,6 +308,7 @@ contains
     !> (KCW, 2025-07-10)
     pure elemental function t_of_tm_qv(constant_rd, constant_rv, tm, qv) result(t)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: constant_rd, constant_rv, tm, qv
         real(real64) :: t
@@ -308,6 +324,7 @@ contains
     !> (KCW, 2025-07-10)
     pure elemental function tm_of_t_qv(constant_rd, constant_rv, t, qv) result(tm)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: constant_rd, constant_rv, t, qv
         real(real64) :: tm
@@ -324,6 +341,7 @@ contains
     !> (KCW, 2025-07-11)
     pure elemental function tm_of_tv_qv(tv, qv) result(tm)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: tv, qv
         real(real64) :: tm
@@ -340,6 +358,7 @@ contains
     !> (KCW, 2025-07-11)
     pure elemental function tv_of_tm_qv(tm, qv) result(tv)
         use, intrinsic :: iso_fortran_env, only: real64
+        !$acc routine seq
 
         real(real64), intent(in) :: tm, qv
         real(real64) :: tv

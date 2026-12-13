@@ -51,24 +51,28 @@
 
     <!-- State variables -->
     <variable local_name="ps" standard_name="surface_air_pressure"
+              memory_space="device"
               units="Pa" type="real" kind="kind_phys"
               allocatable="pointer">
       <dimensions>horizontal_dimension</dimensions>
       <ic_file_input_names>ps state_ps</ic_file_input_names>
     </variable>
     <variable local_name="psdry" standard_name="surface_pressure_of_dry_air"
+              memory_space="device"
               units="Pa" type="real" kind="kind_phys"
               allocatable="pointer">
       <dimensions>horizontal_dimension</dimensions>
       <ic_file_input_names>psdry state_psdry</ic_file_input_names>
     </variable>
     <variable local_name="phis" standard_name="surface_geopotential"
+              memory_space="device"
               units="m2 s-2" type="real" kind="kind_phys"
               allocatable="pointer">
       <dimensions>horizontal_dimension</dimensions>
       <ic_file_input_names>phis state_phis</ic_file_input_names>
     </variable>
     <variable local_name="T" standard_name="air_temperature"
+              memory_space="device"
               units="K" type="real" kind="kind_phys"
               allocatable="pointer">
       <long_name>Air temperature</long_name>
@@ -76,6 +80,7 @@
       <ic_file_input_names>T state_t</ic_file_input_names>
     </variable>
     <variable local_name="u" standard_name="eastward_wind"
+              memory_space="device"
               units="m s-1" type="real" kind="kind_phys"
               allocatable="pointer">
       <long_name>Horizontal wind in a direction perpendicular to northward_wind</long_name>
@@ -83,6 +88,7 @@
       <ic_file_input_names>u state_u</ic_file_input_names>
     </variable>
     <variable local_name="v" standard_name="northward_wind"
+              memory_space="device"
               units="m s-1" type="real" kind="kind_phys"
               allocatable="pointer">
       <long_name>Horizontal wind in a direction perpendicular to eastward_wind</long_name>
@@ -90,12 +96,14 @@
       <ic_file_input_names>v state_v</ic_file_input_names>
     </variable>
     <variable local_name="dse" standard_name="dry_static_energy"
+              memory_space="device"
               units="J kg-1" type="real" kind="kind_phys"
               allocatable="pointer">
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <ic_file_input_names>s state_s</ic_file_input_names>
     </variable>
     <variable local_name="omega" standard_name="lagrangian_tendency_of_air_pressure"
+              memory_space="device"
               units="Pa s-1" type="real" kind="kind_phys"
               allocatable="pointer">
       <long_name>Vertical pressure velocity</long_name>
@@ -103,12 +111,14 @@
       <ic_file_input_names>omega state_omega</ic_file_input_names>
     </variable>
     <variable local_name="pmid" standard_name="air_pressure"
+              memory_space="device"
               units="Pa" type="real" kind="kind_phys"
               allocatable="pointer">
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <ic_file_input_names>pmid state_pmid</ic_file_input_names>
     </variable>
     <variable local_name="pmiddry" standard_name="air_pressure_of_dry_air"
+              memory_space="device"
               units="Pa" type="real" kind="kind_phys"
               allocatable="pointer">
       <long_name>Dry midpoint pressure</long_name>
@@ -116,12 +126,14 @@
       <ic_file_input_names>pmiddry state_pmiddry</ic_file_input_names>
     </variable>
     <variable local_name="pdel" standard_name="air_pressure_thickness"
+              memory_space="device"
               units="Pa" type="real" kind="kind_phys"
               allocatable="pointer">
       <dimensions>horizontal_dimension vertical_layer_dimension</dimensions>
       <ic_file_input_names>pdel state_pdel</ic_file_input_names>
     </variable>
     <variable local_name="pdeldry"
+              memory_space="device"
               standard_name="air_pressure_thickness_of_dry_air"
               units="Pa" type="real" kind="kind_phys"
               allocatable="pointer">
@@ -129,6 +141,7 @@
       <ic_file_input_names>pdeldry state_pdeldry</ic_file_input_names>
     </variable>
     <variable local_name="rpdel"
+              memory_space="device"
               standard_name="reciprocal_of_air_pressure_thickness"
               units="Pa-1" type="real" kind="kind_phys"
               allocatable="pointer">
@@ -136,6 +149,7 @@
       <ic_file_input_names>rpdel state_rpdel</ic_file_input_names>
     </variable>
     <variable local_name="rpdeldry"
+              memory_space="device"
               standard_name="reciprocal_of_air_pressure_thickness_of_dry_air"
               units="Pa-1" type="real" kind="kind_phys"
               allocatable="pointer">
@@ -290,6 +304,7 @@
     </variable>
     <!-- State helper values -->
     <variable local_name="lnpmid" standard_name="ln_air_pressure"
+              memory_space="device"
               units="1" type="real" kind="kind_phys"
               allocatable="pointer">
       <long_name>ln(air pressure)</long_name>
@@ -297,6 +312,7 @@
       <ic_file_input_names>lnpmid state_lnpmid</ic_file_input_names>
     </variable>
     <variable local_name="lnpmiddry"
+              memory_space="device"
               standard_name="ln_air_pressure_of_dry_air"
               units="1" type="real" kind="kind_phys"
               allocatable="pointer">
@@ -305,6 +321,7 @@
       <ic_file_input_names>lnpmiddry state_lnpmiddry</ic_file_input_names>
     </variable>
     <variable local_name="exner" standard_name="reciprocal_of_dimensionless_exner_function_wrt_surface_air_pressure"
+              memory_space="device"
               units="1" type="real" kind="kind_phys"
               allocatable="pointer">
       <long_name>inverse exner function w.r.t. surface pressure (ps/p)^(R/cp)</long_name>
@@ -312,6 +329,7 @@
       <ic_file_input_names>exner state_exner inverse_exner_function_wrt_surface_pressure</ic_file_input_names>
     </variable>
     <variable local_name="zm"
+              memory_space="device"
               standard_name="geopotential_height_wrt_surface"
               units="m" type="real" kind="kind_phys"
               allocatable="pointer">
@@ -319,6 +337,7 @@
       <ic_file_input_names>zm state_zm</ic_file_input_names>
     </variable>
     <variable local_name="pint" standard_name="air_pressure_at_interface"
+              memory_space="device"
               units="Pa"
               type="real" kind="kind_phys"
               allocatable="pointer">
@@ -326,6 +345,7 @@
       <ic_file_input_names>pint state_pint</ic_file_input_names>
     </variable>
     <variable local_name="pintdry" standard_name="air_pressure_of_dry_air_at_interface"
+              memory_space="device"
               units="Pa"
               type="real" kind="kind_phys"
               allocatable="pointer">
@@ -333,6 +353,7 @@
       <ic_file_input_names>pintdry state_pintdry</ic_file_input_names>
     </variable>
     <variable local_name="lnpint"
+              memory_space="device"
               standard_name="ln_air_pressure_at_interface"
               units="1"
               type="real" kind="kind_phys"
@@ -342,6 +363,7 @@
       <ic_file_input_names>lnpint state_lnpint</ic_file_input_names>
     </variable>
     <variable local_name="lnpintdry"
+              memory_space="device"
               standard_name="ln_air_pressure_of_dry_air_at_interface"
               units="1"
               type="real" kind="kind_phys"
@@ -351,6 +373,7 @@
       <ic_file_input_names>lnpintdry state_lnpintdry</ic_file_input_names>
     </variable>
     <variable local_name="zi"
+              memory_space="device"
               standard_name="geopotential_height_wrt_surface_at_interface"
               units="m"
               type="real" kind="kind_phys"
@@ -643,6 +666,7 @@
       <initial_value>zvir</initial_value>
     </variable>
     <variable local_name="cp_or_cv_dycore"
+              memory_space="device"
               standard_name="specific_heat_of_air_used_in_dycore"
               units="J kg-1 K-1" type="real" kind="kind_phys"
               allocatable="allocatable">
@@ -651,6 +675,7 @@
       <initial_value>0._kind_phys</initial_value>
     </variable>
     <variable local_name="cp_or_cv_dycore_at_start_of_physics_timestep"
+              memory_space="device"
               standard_name="specific_heat_of_air_used_in_dycore_at_start_of_physics_timestep"
               units="J kg-1 K-1" type="real" kind="kind_phys"
               allocatable="allocatable">

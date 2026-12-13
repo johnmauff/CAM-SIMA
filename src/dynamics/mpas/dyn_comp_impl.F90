@@ -259,6 +259,10 @@ contains
         ! Finish MPAS dynamical core initialization. After this point, MPAS dynamical core is ready for time integration.
         call mpas_dynamical_core % init_phase4(coupling_time_interval)
 
+        ! GPU builds: from here on, the MPAS variables that stay on the device live there. The
+        ! dynamics-physics coupling works on the device copies from the first time step on.
+        call mpas_dynamical_core % state_to_device()
+
         call dyn_debug_print(debugout_debug, subname // ' completed')
     end subroutine dyn_init
 
@@ -1119,12 +1123,18 @@ contains
     module subroutine dyn_final()
         ! Module(s) from CAM-SIMA.
         use cam_logfile, only: debugout_debug, debugout_info
+        use dycore_state_sync, only: dycore_state_update_host
 
         character(*), parameter :: subname = 'dyn_comp::dyn_final'
 
         call dyn_debug_print(debugout_debug, subname // ' entered')
 
         call dyn_debug_print(debugout_info, 'Finalizing MPAS dynamical core')
+
+        ! GPU builds: bring the device-resident dynamical states back to the host first, and
+        ! the physics state that `dyn_variable_dump` reads (`ps`).
+        call mpas_dynamical_core % update_state_host()
+        call dycore_state_update_host()
 
         ! Quick hack for dumping variables from MPAS dynamical core.
         ! Remove it once history and restart are wired up in CAM-SIMA.

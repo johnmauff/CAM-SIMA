@@ -27,6 +27,8 @@ module cam_comp
 
    use physics_types,             only: phys_state, phys_tend
    use physics_types,             only: physics_types_update_device
+   use dycore_state_sync,         only: constituents_enter_device, constituents_exit_device
+   use dycore_state_sync,         only: constituents_update_device, constituents_update_host
    use physics_types,             only: dtime_phys
    use physics_types,             only: calday, next_calday, radiation_offset, nextsw_cday
    use physics_types,             only: current_date, current_sec
@@ -305,6 +307,10 @@ contains
       ! GPU builds: device-resident physics variables get the topography
       ! values just read (resident-physics-state)
       call physics_types_update_device()
+      ! GPU builds: the constituent array stays on the device from here to
+      ! cam_final (dycore_state_sync); every host writer of initialization
+      ! has run.
+      call constituents_enter_device()
 
 !!XXgoldyXX: v need to import this
 !      call bldfld ()  ! master field list (if branch, only does hash tables)
@@ -381,8 +387,11 @@ contains
       if (is_first_timestep) then
          constituents_array => cam_constituents_array()
          constituent_properties => cam_model_const_properties()
+         ! GPU builds: host writer of the device-resident constituents
+         call constituents_update_host()
          call set_initial_musica_concentrations(constituents_array, &
               constituent_properties)
+         call constituents_update_device()
       end if
 
       !----------------------------------------------------------
@@ -599,6 +608,9 @@ contains
 
       !-----------------------------------------------------------------------
 
+      ! GPU builds: the constituent array leaves the device before the physics
+      ! final phase (whose caps then copy it in and out around each group).
+      call constituents_exit_device()
       call phys_final()
       call stepon_final(cam_runtime_opts, dyn_in, dyn_out)
 !      call ionosphere_final()
