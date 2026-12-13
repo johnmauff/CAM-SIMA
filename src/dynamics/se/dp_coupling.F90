@@ -618,7 +618,8 @@ subroutine derived_phys_dry(cam_runtime_opts, phys_state, phys_tend)
    use static_energy,     only: update_dry_static_energy_run
    use qneg,              only: qneg_run
    use hycoef,            only: hyai, ps0
-   use dycore_state_sync, only: dycore_state_update_device, dycore_state_first_step_update_host
+   use dycore_state_sync, only: dycore_state_update_device, dycore_state_first_step_update_host, &
+                                 air_composition_update_device
    use dycore_state_sync, only: constituents_update_device
    use shr_vmath_mod,     only: shr_vmath_log
    use shr_kind_mod,      only: shr_kind_cx
@@ -817,7 +818,12 @@ subroutine derived_phys_dry(cam_runtime_opts, phys_state, phys_tend)
            pver                    = pver,           &
            update_thermo_variables = cam_runtime_opts%update_thermodynamic_variables() &
       )
+      ! GPU builds: the composition variables are device-resident.
+      if (cam_runtime_opts%update_thermodynamic_variables()) then
+         call air_composition_update_device()
+      end if
    else
+      ! (the allocation value: the device copy needs no update)
       zvirv(:,:) = zvir
    end if
 

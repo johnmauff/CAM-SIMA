@@ -29,6 +29,7 @@ module dycore_state_sync
 
    public :: dycore_state_update_device
    public :: dycore_state_update_host
+   public :: air_composition_update_device
    public :: dycore_state_first_step_update_host
    public :: dycore_state_pdel_update_host
    public :: constituents_enter_device
@@ -69,6 +70,16 @@ contains
       !$acc             cp_or_cv_dycore, cp_or_cv_dycore_at_start_of_physics_timestep) &
       !$acc      if_present
    end subroutine dycore_state_update_host
+
+   !> Device copies of the composition-dependent air properties from the host copies.
+   !> No scheme writes them; their only host writer after initialization is
+   !> `cam_thermo_dry_air_update` with `update_thermodynamic_variables` (WACCM-X), and the
+   !> couplings call this after it.
+   subroutine air_composition_update_device()
+      use physics_types, only: cpairv, rairv, cappav, zvirv
+
+      !$acc update device(cpairv, rairv, cappav, zvirv) if_present
+   end subroutine air_composition_update_device
 
    !> At the end of the dynamics-to-physics coupling: on the first step of a run (initial
    !> or restart), `phys_timestep_init` copies the host values of all device-resident
