@@ -662,8 +662,48 @@ CONTAINS
          end do
       end if
       call pio_initdecomp(pio_subsystem, dtype, dims, dof, iodesc)
+      call cam_pio_write_decomp(dims, dof)
 
    end subroutine cam_pio_newdecomp
+
+   !===========================================================================
+   !> Debugging aid: with the environment variable CAM_PIO_WRITE_DECOMPS set to
+   !> a file name prefix, write every new decomposition (its global dimensions
+   !> and each task's map) with `pio_writedof` to <prefix>_NNN_<dims>.dat, in
+   !> the text format PIO's `pioperf` benchmark reads. Unset: does nothing.
+   subroutine cam_pio_write_decomp(dims, dof)
+      use pio,        only: pio_writedof, PIO_OFFSET_KIND
+      use spmd_utils, only: mpicom
+
+      ! Dummy arguments
+      integer,                       intent(in) :: dims(:)
+      integer(kind=PIO_OFFSET_KIND), intent(in) :: dof(:)
+      ! Local variables
+      character(len=256)                        :: prefix
+      character(len=512)                        :: fname
+      character(len=16)                         :: dimstr
+      integer                                   :: plen, stat, ind
+      integer, save                             :: ndecomp = 0
+
+      call get_environment_variable('CAM_PIO_WRITE_DECOMPS', prefix, length=plen,    &
+         status=stat)
+      if (stat /= 0 .or. plen == 0) then
+         return
+      end if
+      ndecomp = ndecomp + 1
+      write(fname, '(a,"_",i3.3)') trim(prefix), ndecomp
+      do ind = 1, size(dims)
+         write(dimstr, '("_",i0)') dims(ind)
+         fname = trim(fname)//trim(dimstr)
+      end do
+      fname = trim(fname)//'.dat'
+      if (masterproc) then
+         write(iulog, *) 'cam_pio_write_decomp: writing ', trim(fname)
+         call shr_sys_flush(iulog)
+      end if
+      call pio_writedof(trim(fname), dims, dof, mpicom)
+
+   end subroutine cam_pio_write_decomp
 
    !===========================================================================
    subroutine find_iodesc(ldimlens, fdimlens, dtype, map, iodesc_p, found, perm)
