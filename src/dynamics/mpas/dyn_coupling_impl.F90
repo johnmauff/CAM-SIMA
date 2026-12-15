@@ -459,9 +459,10 @@ contains
         ! GPU builds: the MPAS state is on the device from `dyn_init` on.
         on_device = mpas_dynamical_core % state_on_device()
 
-        ! The constituents, the physics state and the composition variables (`cpairv`, `rairv`, `cappav`, `zvirv`)
-        ! are device-resident: these clauses move only what no suite put on the device. `cp_or_cv_dycore*` are
-        ! "create": only schemes read them, and a suite with such a scheme puts them on the device.
+        ! The constituents, the physics state and the composition variables (`cpairv`, `rairv`, `cappav`, `zvirv`,
+        ! entered by `cam_init` in every suite) are device-resident: these clauses move only what no suite put on
+        ! the device. `cp_or_cv_dycore*` are "create": only schemes read them, and a suite with such a scheme puts
+        ! them on the device.
         !$acc data if(on_device) copy(constituents) &
         !$acc     copyin(is_water_species_index, active_species_idx, active_species_r, minimum_constituents, &
         !$acc            cpairv, rairv, cappav, zvirv) &

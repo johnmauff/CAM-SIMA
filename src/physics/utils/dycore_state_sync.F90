@@ -30,6 +30,8 @@ module dycore_state_sync
    public :: dycore_state_update_device
    public :: dycore_state_update_host
    public :: air_composition_update_device
+   public :: air_composition_enter_device
+   public :: air_composition_exit_device
    public :: dycore_state_first_step_update_host
    public :: dycore_state_pdel_update_host
    public :: constituents_enter_device
@@ -80,6 +82,24 @@ contains
 
       !$acc update device(cpairv, rairv, cappav, zvirv) if_present
    end subroutine air_composition_update_device
+
+   !> Put the composition-dependent air properties on the device for the rest of the run
+   !> (end of initialization). A suite's `ccpp_init` enters only those its schemes use, but
+   !> the MPAS dynamics-to-physics coupling reads them on the device in every suite (e.g.
+   !> `cappav` for `exner`); for one already present this only raises the reference count.
+   subroutine air_composition_enter_device()
+      use physics_types, only: cpairv, rairv, cappav, zvirv
+
+      !$acc enter data copyin(cpairv, rairv, cappav, zvirv)
+   end subroutine air_composition_enter_device
+
+   !> Undo `air_composition_enter_device` (start of finalization, before the physics final
+   !> phase, whose caps then copy out what their `ccpp_init` entered).
+   subroutine air_composition_exit_device()
+      use physics_types, only: cpairv, rairv, cappav, zvirv
+
+      !$acc exit data delete(cpairv, rairv, cappav, zvirv)
+   end subroutine air_composition_exit_device
 
    !> At the end of the dynamics-to-physics coupling: on the first step of a run (initial
    !> or restart), `phys_timestep_init` copies the host values of all device-resident
