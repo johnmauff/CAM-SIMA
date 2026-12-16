@@ -1179,15 +1179,6 @@
       <option name="comment">Performance-sized MPASCP (MPAS 120 km, 24 ranks, ~1,700 columns per rank) for scheme I/O captures such as mp_tempo GPU timing; not a regression test</option>
     </options>
   </test>
-  <test compset="QP_MPASCP" grid="mpasa120_mpasa120" name="SMS_Ln9" testmods="cam/outfrq_qpc7_ic_mpascp_120">
-    <machines>
-      <machine name="derecho" compiler="nvhpc" category="sima_capture"/>
-    </machines>
-    <options>
-      <option name="wallclock">01:30:00</option>
-      <option name="comment">MPASCP (MPAS 120 km, 4 ranks, ~10,240 columns per rank, as the one-GPU-node perf runs) started from the moist QPC7 initial file instead of the dry analytic IC, for wet-atmosphere scheme I/O captures (mp_tempo); not a regression test</option>
-    </options>
-  </test>
 
   <!-- Restart tests -->
   <test compset="QPC4" grid="mpasa120_mpasa120" name="ERS_Ln9" testmods="cam/outfrq_analy_ic_cam4">
