@@ -1101,6 +1101,26 @@
       <option name="comment">GPU version, compared with its nvhpc CPU test (24 ranks): Aquaplanet MPASCP test with MPAS dycore at 480 km resolution</option>
     </options>
   </test>
+  <test compset="QP_MPASCP" grid="mpasa480_mpasa480" name="SMS_Ln9" testmods="cam/outfrq_qpc7_ic_mpascp">
+    <machines>
+      <machine name="derecho" compiler="intel" category="aux_sima"/>
+      <machine name="derecho" compiler="gnu" category="aux_sima"/>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:10:00</option>
+      <option name="comment">Wet aquaplanet MPASCP test with MPAS dycore at 480 km resolution, from the QPC7 initial file (rain, melting and sedimentation from the first step)</option>
+    </options>
+  </test>
+  <test compset="QP_MPASCP" grid="mpasa480_mpasa480" name="SMS_Ln9" testmods="cam/outfrq_qpc7_ic_mpascp_gpu">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:20:00</option>
+      <option name="comment">GPU version, compared with its nvhpc CPU test (24 ranks): wet aquaplanet MPASCP test with MPAS dycore at 480 km resolution, from the QPC7 initial file</option>
+    </options>
+  </test>
   <test compset="QP_MPASCP" grid="mpasa480_mpasa480" name="SMS_Ln9" testmods="cam/outfrq_analy_ic_mpascp_dycore_gpu">
     <machines>
       <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
@@ -1157,6 +1177,15 @@
     <options>
       <option name="wallclock">00:45:00</option>
       <option name="comment">Performance-sized MPASCP (MPAS 120 km, 24 ranks, ~1,700 columns per rank) for scheme I/O captures such as mp_tempo GPU timing; not a regression test</option>
+    </options>
+  </test>
+  <test compset="QP_MPASCP" grid="mpasa120_mpasa120" name="SMS_Ln9" testmods="cam/outfrq_qpc7_ic_mpascp_120">
+    <machines>
+      <machine name="derecho" compiler="nvhpc" category="sima_capture"/>
+    </machines>
+    <options>
+      <option name="wallclock">01:30:00</option>
+      <option name="comment">MPASCP (MPAS 120 km, 4 ranks, ~10,240 columns per rank, as the one-GPU-node perf runs) started from the moist QPC7 initial file instead of the dry analytic IC, for wet-atmosphere scheme I/O captures (mp_tempo); not a regression test</option>
     </options>
   </test>
 

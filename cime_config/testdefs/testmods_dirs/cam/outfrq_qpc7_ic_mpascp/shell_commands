@@ -1,0 +1,11 @@
+# Wet-atmosphere MPASCP test: as outfrq_analy_ic_mpascp, but started from the
+# QPC7 initial file (the compset default ncdata, no --analytic-ic), which has
+# cloud, rain, snow and graupel from the first step. The dry analytic
+# baroclinic wave has no rain in 9 steps, so TEMPO's rain, melting and
+# sedimentation paths (and their CPU/GPU agreement) go untested without it.
+# nvhpc CPU/GPU verification: run the GPU (accel/) rte-rrtmgp kernels on the
+# CPU too, so the CPU test and its _gpu counterpart use the same algorithm
+# and can be compared bit for bit. gnu/intel keep the CPU kernels.
+if [ "$(./xmlquery --value COMPILER)" = "nvhpc" ]; then
+  ./xmlchange RRTMGP_KERNELS=accel
+fi
