@@ -208,6 +208,9 @@ class ConfigCAM:
         # xdsl_ccpp GPU builds only: sync every device write back to the host
         # after each scheme call (debugging; None in older cases -> False).
         self.__gpu_debug_sync = bool(case.get_value("XDSL_CCPP_GPU_DEBUG_SYNC"))
+        # xdsl_ccpp GPU builds only: FALSE generates caps without OpenACC
+        # directives (None in older cases -> directives on).
+        self.__cap_directives = case.get_value("XDSL_CCPP_CAP_DIRECTIVES") is not False
         # xdsl_ccpp scheme I/O capture: what to capture and where the test
         # drivers go. None (not "") in a case created before these
         # variables existed, which then falls back to the build cache.
@@ -235,6 +238,13 @@ class ConfigCAM:
         # empty list:
         if len(self.__cppdefs) == 1 and "UNSET" in self.__cppdefs:
             self.__cppdefs = []
+
+        # GPU builds whose caps carry no OpenACC (XDSL_CCPP_CAP_DIRECTIVES=FALSE, or
+        # capgen): host code keeps no physics data on the device (dycore_state_sync,
+        # MPAS d_p coupling), since no cap keeps host and device copies in step.
+        if self.__gpu_flag and (self.__ccpp_generator != "xdsl_ccpp"
+                                or not self.__cap_directives):
+            self.add_cppdef("CAM_CAPS_WITHOUT_DIRECTIVES")
 
         # The following translation is hard-wired for backwards compatibility
         # to support the differences between how the config_grids specifies the
@@ -964,7 +974,8 @@ class ConfigCAM:
                                           capture_case_values=self.__capture_case_values,
                                           rrtmgp_kernels=self.__rrtmgp_kernels,
                                           capture_ranks=self.__capture_ranks,
-                                          gpu_debug_sync=self.__gpu_debug_sync)
+                                          gpu_debug_sync=self.__gpu_debug_sync,
+                                          cap_directives=self.__cap_directives)
         phys_dirs, force_init, _, nml_fils, resolved_vars_source, scheme_names = retvals
 
         # Add namelist definition files to dictionary:

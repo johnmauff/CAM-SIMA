@@ -921,7 +921,8 @@ def generate_physics_suites(build_cache, preproc_defs, host_name,
                             package_caps=False, suite_dir="", jobs=1,
                             case_name="", xdsl_python="",
                             capture_case_values=None, rrtmgp_kernels="auto",
-                            capture_ranks="", gpu_debug_sync=False):
+                            capture_ranks="", gpu_debug_sync=False,
+                            cap_directives=True):
 ###############################################################################
     """
     Generate the source for the configured physics suites,
@@ -972,6 +973,11 @@ def generate_physics_suites(build_cache, preproc_defs, host_name,
     after every scheme call that writes a device variable, so the host
     copies stay current for debuggers. Recorded in the build cache, so
     changing it regenerates the caps.
+
+    <cap_directives> (xdsl_ccpp GPU builds only; the case's
+    XDSL_CCPP_CAP_DIRECTIVES) False drops --directive acc: caps without
+    OpenACC directives, the schemes keep theirs (experiments only).
+    Recorded in the build cache, so changing it regenerates the caps.
     """
     if package_caps and ccpp_generator != "xdsl_ccpp":
         raise CamAutoGenError("ERROR: CCPP_PACKAGE_CAPS=TRUE requires "
@@ -983,6 +989,12 @@ def generate_physics_suites(build_cache, preproc_defs, host_name,
                           and ccpp_generator == "xdsl_ccpp")
     if gpu_debug_sync:
         cache_generator += "+gpu_debug_sync"
+    # end if
+    # Caps without directives: only an xdsl_ccpp GPU build has any to drop.
+    cap_directives = bool(cap_directives or not gpu_flag
+                          or ccpp_generator != "xdsl_ccpp")
+    if not cap_directives:
+        cache_generator += "+no_cap_directives"
     # end if
     # Scheme I/O capture (xdsl_ccpp only, opt-in): part of the cached
     # generator, so a changed capture configuration regenerates the caps.
@@ -1305,7 +1317,7 @@ def generate_physics_suites(build_cache, preproc_defs, host_name,
                     cmd += ["--capture-ranks", capture_ranks]
                 # end if
             # end if
-            if gpu_flag:
+            if gpu_flag and cap_directives:
                 # OpenACC directives for memory_space=device scheme args.
                 cmd += ["--directive", "acc"]
                 # cmd += ["--gpu-debug-prints"]  # per-op host/device diagnostic prints

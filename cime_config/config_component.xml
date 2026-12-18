@@ -129,6 +129,15 @@
     <desc>xdsl_ccpp GPU builds only, for debugging: pass --gpu-debug-sync, so the caps copy every device variable a scheme writes back to the host right after the call (!$acc update self). The host then always holds current values, for gdb or dropsonde; it also hides bugs caused by host code reading stale host copies. Slow; never for production or performance runs. Changing it regenerates the caps.</desc>
   </entry>
 
+  <entry id="XDSL_CCPP_CAP_DIRECTIVES">
+    <type>logical</type>
+    <valid_values>TRUE,FALSE</valid_values>
+    <default_value>TRUE</default_value>
+    <group>build_component_cam</group>
+    <file>env_build.xml</file>
+    <desc>xdsl_ccpp GPU builds only: TRUE (default) passes --directive acc, so the caps carry the OpenACC data directives (residency, host/device updates) for memory_space=device scheme arguments. FALSE generates caps without any directives, as a CPU-style generator (capgen) would, while the schemes keep their own OpenACC code; for experiments only. Changing it regenerates the caps.</desc>
+  </entry>
+
   <entry id="CCPP_PACKAGE_CAPS">
     <type>logical</type>
     <valid_values>TRUE,FALSE</valid_values>

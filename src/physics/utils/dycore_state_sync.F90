@@ -23,6 +23,13 @@
 !> with no device user of the constituents reads the host copy, which stays current only
 !> if nothing writes the device copy (true for the null dycore; an MPAS GPU run of such a
 !> suite would need a host update after the dynamics-to-physics coupling).
+!>
+!> CAM_CAPS_WITHOUT_DIRECTIVES (GPU builds whose caps carry no OpenACC:
+!> XDSL_CCPP_CAP_DIRECTIVES=FALSE, or capgen; set by cam_config.py): the enter/exit routines
+!> do nothing. Nothing then keeps the constituents or the composition variables on the
+!> device; every scheme and the couplings copy them in and out, and the host copies stay
+!> current. A resident copy would be wrong there: a scheme's present-or-copy clause would
+!> use it and never copy back, and no cap updates the host copy before CPU code reads it.
 module dycore_state_sync
    implicit none
    private
@@ -90,7 +97,9 @@ contains
    subroutine air_composition_enter_device()
       use physics_types, only: cpairv, rairv, cappav, zvirv
 
+#ifndef CAM_CAPS_WITHOUT_DIRECTIVES
       !$acc enter data copyin(cpairv, rairv, cappav, zvirv)
+#endif
    end subroutine air_composition_enter_device
 
    !> Undo `air_composition_enter_device` (start of finalization, before the physics final
@@ -98,7 +107,9 @@ contains
    subroutine air_composition_exit_device()
       use physics_types, only: cpairv, rairv, cappav, zvirv
 
+#ifndef CAM_CAPS_WITHOUT_DIRECTIVES
       !$acc exit data delete(cpairv, rairv, cappav, zvirv)
+#endif
    end subroutine air_composition_exit_device
 
    !> At the end of the dynamics-to-physics coupling: on the first step of a run (initial
@@ -129,10 +140,12 @@ contains
 
       real(kind_phys), pointer :: constituents(:,:,:)
 
+#ifndef CAM_CAPS_WITHOUT_DIRECTIVES
       constituents => cam_constituents_array()
       if (associated(constituents)) then
          !$acc enter data copyin(constituents)
       end if
+#endif
    end subroutine constituents_enter_device
 
    !> Remove the constituent array from the device (start of finalization, before the
@@ -143,12 +156,14 @@ contains
 
       real(kind_phys), pointer :: constituents(:,:,:)
 
+#ifndef CAM_CAPS_WITHOUT_DIRECTIVES
       constituents => cam_constituents_array()
       if (associated(constituents)) then
          ! (no if_present: nvfortran rejects it on exit data; a delete of data that is
          ! not present does nothing)
          !$acc exit data delete(constituents)
       end if
+#endif
    end subroutine constituents_exit_device
 
    !> Device copy of the constituent array from the host copy (after a host writer).
