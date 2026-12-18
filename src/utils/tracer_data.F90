@@ -2933,13 +2933,16 @@ contains
     real(r8), intent(in)    :: pb(nlev)       ! hybm (has_ps); unused otherwise
     real(r8), intent(in)    :: ps(ncol)       ! time-interpolated surface pressure (has_ps)
     real(r8), intent(in)    :: in_m(ldi, nlev), in_p(ldi, nlev)
-    real(kind_phys), intent(in) :: pmid(ncol, pver) ! model pressure (device)
+    real(kind_phys), intent(in) :: pmid(ncol, pver) ! model pressure
     real(r8), intent(inout) :: dataout(ldo, pver)
 
     integer  :: i, k, kk, kupper
     real(r8) :: pin_1, pin_n, dpu, dpl
 
-    !$acc parallel loop gang vector present(in_m, in_p, pmid, dataout) copyin(pa, pb, ps) &
+    ! The records and the field are tracer_data's own device data. pmid is the
+    ! caller's: device-resident with the xdsl_ccpp GPU cap, host-only with a
+    ! cap that has no directives (copied in then).
+    !$acc parallel loop gang vector present(in_m, in_p, dataout) copyin(pmid, pa, pb, ps) &
     !$acc   private(kupper, pin_1, pin_n, dpu, dpl)
     do i = 1, ncol
       kupper = 1
