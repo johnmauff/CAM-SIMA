@@ -1,0 +1,3 @@
+! default QPC7 initial file (no analytic ICs); the movie run (mov02n4) settings
+num_subcyc = 30
+mpas_number_of_sub_steps = 2
