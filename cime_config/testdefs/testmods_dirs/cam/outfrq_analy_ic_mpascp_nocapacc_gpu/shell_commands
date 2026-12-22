@@ -1,0 +1,5 @@
+# The GPU test of the included testmod with caps generated without OpenACC
+# directives, as a CPU-style generator (capgen) would: the GPU-enabled schemes
+# copy their own data. Compared bit for bit with the nvhpc CPU test, like the
+# included GPU test (cs.status COMPARE_cpu_gpu strips "_nocapacc_gpu").
+./xmlchange XDSL_CCPP_CAP_DIRECTIVES=FALSE
