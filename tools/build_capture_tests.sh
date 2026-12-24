@@ -476,13 +476,14 @@ if [ "$ARCH" = gpu ]; then
         echo "# FAILED: replay failed (status unknown)."
         { echo "directory scheme status own launches routines"; echo "$ROWS"; } | column -t
     } > "$GPU_STATUS"
-    # Print only this run's directories.
+    # Print only this run's directories, from this run's build directory
+    # (--build-name), not the default one the combined status above reads.
     echo
-    echo "================ GPU status (this run) ================"
+    echo "================ GPU status (this run: $BUILD_NAME) ================"
     {
         echo "directory scheme status own launches routines"
         for name in "${SELECTED[@]}"; do
-            f=$ROOT/$name/build_gpu/gpu_kernels.txt
+            f=$ROOT/$name/$BUILD_NAME/gpu_kernels.txt
             [ -f "$f" ] && [ -f "$ROOT/$name/CMakeLists.txt" ] && cat "$f"
         done
     } | column -t
