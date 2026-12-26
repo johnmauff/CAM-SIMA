@@ -1,5 +1,0 @@
-# The Kessler GPU-dycore test on 4 MPI ranks, one per A100 (no GPU sharing), to
-# tell GPU oversubscription from multi-rank halo effects: the GPU dycore is
-# reproducible and bit-for-bit with the CPU on 1 rank but not on 24 ranks
-# (6 per GPU).
-./xmlchange NTASKS=4,NTHRDS=1,ROOTPE=0

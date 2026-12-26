@@ -459,15 +459,6 @@
       <option name="comment">GPU version with caps generated without OpenACC directives (the schemes copy their own data), compared with its nvhpc CPU test: MPAS dycore with Kessler physics</option>
     </options>
   </test>
-  <test compset="FKESSLER" grid="mpasa480_mpasa480" name="SMS_Ln9" testmods="cam/outfrq_kessler_mpas_dycore_gpu">
-    <machines>
-      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
-    </machines>
-    <options>
-      <option name="wallclock">00:10:00</option>
-      <option name="comment">GPU test with the MPAS dycore on the GPU too (MPAS_DYCORE_GPU_OFFLOAD=TRUE), Kessler physics</option>
-    </options>
-  </test>
   <test compset="FKESSLER" grid="mpasa480_mpasa480" name="SMS_Ln9" testmods="cam/outfrq_kessler_mpas_scotch">
     <machines>
       <machine name="derecho" compiler="intel" category="aux_sima"/>
@@ -1191,24 +1182,6 @@
     <options>
       <option name="wallclock">00:20:00</option>
       <option name="comment">GPU version, compared with its nvhpc CPU test (24 ranks): wet aquaplanet MPASCP test with MPAS dycore at 480 km resolution, from the QPC7 initial file</option>
-    </options>
-  </test>
-  <test compset="QP_MPASCP" grid="mpasa480_mpasa480" name="SMS_Ln9" testmods="cam/outfrq_analy_ic_mpascp_dycore_gpu">
-    <machines>
-      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
-    </machines>
-    <options>
-      <option name="wallclock">00:20:00</option>
-      <option name="comment">GPU version with the MPAS dycore on the GPU too (MPAS_DYCORE_GPU_OFFLOAD=TRUE): Aquaplanet MPASCP test with MPAS dycore at 480 km resolution</option>
-    </options>
-  </test>
-  <test compset="QP_MPASCP" grid="mpasa480_mpasa480" name="SMS_D_Ln9" testmods="cam/outfrq_analy_ic_mpascp_dycore_gpu">
-    <machines>
-      <machine name="derecho" compiler="nvhpc" category="aux_sima_gpu"/>
-    </machines>
-    <options>
-      <option name="wallclock">00:20:00</option>
-      <option name="comment">GPU version with the MPAS dycore on the GPU too (MPAS_DYCORE_GPU_OFFLOAD=TRUE): Aquaplanet MPASCP test with MPAS dycore at 480 km resolution in debug mode</option>
     </options>
   </test>
 

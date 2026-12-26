@@ -1,4 +1,0 @@
-# The Kessler GPU-dycore test on a single MPI rank (one GPU), to tell MPI halo
-# exchange effects from in-kernel ones: the GPU dycore gives different answers
-# from run to run with the same executable on 24 ranks.
-./xmlchange NTASKS=1,NTHRDS=1,ROOTPE=0
